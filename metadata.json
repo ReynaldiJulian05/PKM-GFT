@@ -1,0 +1,6 @@
+{
+  "name": "Nutri-Lokal",
+  "description": "PWA reformulasi pangan lokal ramah orang tua & UMKM berbasis TKPI 2020 Kemenkes RI, CekBPOM RI, SAFETY_GUARD v1.2, BDD/HPP, dan Label ING PerBPOM No. 10/2026.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

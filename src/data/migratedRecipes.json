@@ -1,0 +1,1314 @@
+[
+  {
+    "id": "cilok-teri-kelor",
+    "name": "Cilok Kenyal Ikan Teri & Daun Kelor",
+    "category": "Jajanan Anak & Posyandu",
+    "prepTime": "15 mnt",
+    "cookTime": "15 mnt",
+    "cookingMethod": "kukus",
+    "baseTarget": "anak_4_9",
+    "yieldFactor": 0.85,
+    "servingWeightOverride": null,
+    "defaultBudgetPerBase": 2500,
+    "baselineName": "Cilok Tapioka Biasa",
+    "coopOrigin": "Koperasi Nelayan Teri Teluk Banten & Kelompok Tani Kelor Serang",
+    "nirPassCode": "NL-2026-CLK01",
+    "foodSafetyNote": "Pastikan air rebusan mendidih penuh (100°C) dan simpan matang di wadah tertutup maksimal 6 jam pada suhu ruang.",
+    "antiNutrientNote": "Blanching uap daun kelor 60 detik menonaktifkan enzim lipoksigenase (langu) serta membantu menurunkan oksalat larut.",
+    "baselineNutrition": {
+      "energy": 210,
+      "protein": 1.4,
+      "fiber": 0.5,
+      "sodium": 420,
+      "sugar": 1,
+      "iron": 0.4,
+      "calcium": 14,
+      "zinc": 0.2,
+      "vitA": 0
+    },
+    "items": [
+      {
+        "ingredientId": "tepung-tapioka",
+        "grams": 35,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-terigu-sedang-sni",
+        "grams": 15,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-ikan-teri",
+        "grams": 10,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "serbuk-daun-kelor",
+        "grams": 3,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "air-kaldu",
+        "grams": 45,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "daun-bawang",
+        "grams": 5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "bawang-putih",
+        "grams": 4,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "jahe",
+        "grams": 1.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "garam-beryodium",
+        "grams": 0.8,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "merica",
+        "grams": 0.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "kaldu-jamur",
+        "grams": 0.5,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Praperlakuan Daun Kelor",
+        "instruction": "Pastikan daun kelor telah melalui blanching uap singkat dan pengeringan <50°C sebelum diayak halus.",
+        "durationMinutes": 2,
+        "tip": "Ayak serbuk kelor agar tidak menggumpal dan warna hijau merata."
+      },
+      {
+        "title": "Aromatisasi Tepung Ikan Teri",
+        "instruction": "Campurkan tepung ikan teri halus bersama bawang putih halus dan jahe parut untuk menetralkan aroma amis volatil.",
+        "durationMinutes": 3,
+        "tip": "Gunakan ikan teri tawar agar natrium tetap aman bagi anak."
+      },
+      {
+        "title": "Pengulenan Adonan Hangat",
+        "instruction": "Aduk tapioka, terigu fortifikasi SNI, campuran teri, serbuk kelor, daun bawang, garam, merica, dan kaldu jamur. Tuang air panas bertahap sambil diuleni kalis.",
+        "durationMinutes": 6,
+        "tip": "Tuang air sedikit demi sedikit agar adonan tidak terlalu lembek."
+      },
+      {
+        "title": "Perebusan & Pengukusan Terkendali",
+        "instruction": "Bentuk bulat seragam (±15 g/butir). Rebus dalam air mendidih hingga mengapung (5 menit), tiriskan, lalu kukus 10 menit agar tetap kenyal saat dingin.",
+        "durationMinutes": 15,
+        "tip": "Beri 1 sdt minyak pada air rebusan agar cilok tidak saling lengket."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org.",
+      "SNI 3751 / Permenperin RI No. 1 Tahun 2021 tentang Fortifikasi Wajib Tepung Terigu.",
+      "BKPK Kemenkes RI — Survei Kesehatan Indonesia (SKI) 2023 dalam Angka.",
+      "Permenkes RI No. 28 Tahun 2019 tentang Angka Kecukupan Gizi."
+    ],
+    "scholarQuery": "\"Moringa oleifera\" \"Stolephorus\" fortification snack children anemia Indonesia",
+    "notes": "Takaran garam dijaga 0,8 g/porsi anak karena tepung ikan teri & kaldu jamur sudah menyumbang rasa gurih alami."
+  },
+  {
+    "id": "biskuit-sorgum-kelor",
+    "name": "Biskuit Renyah Sorgum Fermentasi & Kelor",
+    "category": "Kudapan PMT Anak & Sekolah",
+    "prepTime": "17 mnt",
+    "cookTime": "18 mnt",
+    "cookingMethod": "panggang",
+    "baseTarget": "anak_4_9",
+    "yieldFactor": 0.82,
+    "servingWeightOverride": null,
+    "defaultBudgetPerBase": 2800,
+    "baselineName": "Biskuit Terigu & Gula Rafinasi",
+    "coopOrigin": "Koperasi Tani Sorgum Wonogiri & Sentra Kelor Blora",
+    "nirPassCode": "NL-2026-BSK02",
+    "foodSafetyNote": "Dinginkan biskuit hingga suhu ruang sebelum dikemas kedap udara agar aktivitas air rendah dan tahan renyah.",
+    "antiNutrientNote": "Fermentasi asam laktat biji sorgum 12 jam mengaktifkan fitase untuk menurunkan asam fitat, meningkatkan penyerapan Fe & Zn.",
+    "baselineNutrition": {
+      "energy": 215,
+      "protein": 2.1,
+      "fiber": 0.7,
+      "sodium": 210,
+      "sugar": 12,
+      "iron": 0.6,
+      "calcium": 18,
+      "zinc": 0.3,
+      "vitA": 5
+    },
+    "items": [
+      {
+        "ingredientId": "tepung-sorgum-fermentasi",
+        "grams": 22,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-kacang-hijau",
+        "grams": 8,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "telur-ayam-ras",
+        "grams": 8,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "margarin",
+        "grams": 7,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "serbuk-daun-kelor",
+        "grams": 2.5,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "gula-aren",
+        "grams": 6,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "kayu-manis",
+        "grams": 0.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "vanila",
+        "grams": 0.3,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "soda-kue",
+        "grams": 0.3,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "garam-beryodium",
+        "grams": 0.25,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Persiapan Tepung Sorgum Fermentasi",
+        "instruction": "Ayak tepung sorgum terfermentasi, tepung kacang hijau sangrai, serbuk kelor, soda kue, garam, dan kayu manis dalam satu wadah kering.",
+        "durationMinutes": 4,
+        "tip": "Panaskan oven lebih awal di suhu 145°C."
+      },
+      {
+        "title": "Krim Lemak & Gula Aren",
+        "instruction": "Kocok margarin, gula aren semut, vanila, dan telur ayam cukup sampai tercampur rata dan lembut.",
+        "durationMinutes": 4,
+        "tip": "Jangan mengocok terlalu lama agar biskuit tidak melebar saat dipanggang."
+      },
+      {
+        "title": "Pembentukan & Pencetakan",
+        "instruction": "Masukkan bahan kering bertahap, aduk lipat hingga bisa dipulung. Gilas ketebalan ±4 mm lalu cetak bentuk menarik untuk anak.",
+        "durationMinutes": 9,
+        "tip": "Tusuk lembut permukaan dengan garpu agar matang merata."
+      },
+      {
+        "title": "Pemanggangan Suhu Rendah",
+        "instruction": "Panggang pada suhu 145°C selama 18 menit untuk menjaga kerenyahan sekaligus meminimalkan degradasi beta-karoten kelor.",
+        "durationMinutes": 18,
+        "tip": "Biskuit akan mengeras sempurna setelah didinginkan 10 menit di rak kawat."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org.",
+      "Kementerian Kesehatan RI — Buku Resep Makanan Lokal Balita dan Ibu Hamil.",
+      "Permenkes RI No. 28 Tahun 2019 tentang Angka Kecukupan Gizi."
+    ],
+    "scholarQuery": "\"Sorghum bicolor\" fermented \"Moringa oleifera\" biscuit fortification phytate",
+    "notes": "Bebas gluten alami (berbasis sorgum & kacang hijau). Aroma kayu manis efektif menutupi aroma langu kelor."
+  },
+  {
+    "id": "mi-sagu-teri",
+    "name": "Mi Sagu Kuah Kaldu Ikan Teri & Kelor",
+    "category": "Makan Siang & Kantin Sehat",
+    "prepTime": "12 mnt",
+    "cookTime": "15 mnt",
+    "cookingMethod": "rebus",
+    "baseTarget": "anak_4_9",
+    "yieldFactor": 0.95,
+    "servingWeightOverride": 210,
+    "defaultBudgetPerBase": 3600,
+    "baselineName": "Mi Instan Terigu Konvensional",
+    "coopOrigin": "Sentra Sagu Kepulauan Meranti & Koperasi Teri Lampung",
+    "nirPassCode": "NL-2026-MSG03",
+    "foodSafetyNote": "Sajikan selagi hangat. Pisahkan mi dan kuah bila dikemas untuk bekal atau pengiriman katering.",
+    "antiNutrientNote": "Masukkan daun kelor muda di 90 detik terakhir agar vitamin C & beta-karoten tetap optimal; kuah ikut dikonsumsi sehingga mineral tidak terbuang.",
+    "baselineNutrition": {
+      "energy": 330,
+      "protein": 5.5,
+      "fiber": 1.5,
+      "sodium": 980,
+      "sugar": 3,
+      "iron": 0.8,
+      "calcium": 20,
+      "zinc": 0.5,
+      "vitA": 10
+    },
+    "items": [
+      {
+        "ingredientId": "mi-sagu-kering",
+        "grams": 50,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tempe-kedelai",
+        "grams": 20,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "ikan-teri-nasi-kering",
+        "grams": 14,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "daun-kelor-segar",
+        "grams": 12,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "air-kaldu",
+        "grams": 120,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "bawang-merah",
+        "grams": 3.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "bawang-putih",
+        "grams": 2.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "minyak-kelapa-goreng",
+        "grams": 3,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "serai",
+        "grams": 1.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "daun-jeruk",
+        "grams": 0.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "garam-beryodium",
+        "grams": 0.6,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Rehidrasi Mi Sagu Tanpa Goreng",
+        "instruction": "Rendam mi sagu kering dalam air hangat 8 menit hingga lentur, lalu tiriskan agar bebas lemak trans.",
+        "durationMinutes": 8,
+        "tip": "Bilas singkat dengan air matang dingin supaya mi tidak menggumpal."
+      },
+      {
+        "title": "Ekstraksi Kaldu Gurih Teri & Tempe",
+        "instruction": "Tumis bawang putih, bawang merah, serai memar, dan daun jeruk dengan minyak kelapa. Tuang air kaldu, masukkan teri nasi dan tempe dadu, didihkan 5 menit.",
+        "durationMinutes": 6,
+        "tip": "Gunakan api sedang agar saripati kalsium & umami teri keluar optimal."
+      },
+      {
+        "title": "Pemasukan Daun Kelor di Akhir",
+        "instruction": "Masukkan mi sagu dan daun kelor muda, koreksi garam, masak 1–2 menit lalu segera matikan api.",
+        "durationMinutes": 2,
+        "tip": "Jangan menutup panci lama setelah kelor masuk agar warna tetap hijau cerah."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org.",
+      "Permenkes RI No. 30 Tahun 2013 jo. No. 63 Tahun 2015 (Batas Konsumsi GGL).",
+      "BKPK Kemenkes RI — Survei Kesehatan Indonesia (SKI) 2023."
+    ],
+    "scholarQuery": "\"sago noodle\" OR \"mi sagu\" \"Stolephorus\" OR \"ikan teri\" fortification nutrition Indonesia",
+    "notes": "Alternatif jauh lebih rendah natrium dibanding mi instan konvensional dan tinggi kalsium hayati dari ikan teri nasi."
+  },
+  {
+    "id": "nugget-ubi-tempe",
+    "name": "Nugget Kukus-Panggang Ubi Ungu, Tempe & Teri",
+    "category": "Lauk Padat Gizi & Bekal Anak",
+    "prepTime": "15 mnt",
+    "cookTime": "32 mnt",
+    "cookingMethod": "panggang",
+    "baseTarget": "anak_4_9",
+    "yieldFactor": 0.9,
+    "servingWeightOverride": null,
+    "defaultBudgetPerBase": 3200,
+    "baselineName": "Nugget Pabrikan Tepung Emulsi",
+    "coopOrigin": "Koperasi Pengrajin Tempe Bogor & Petani Ubi Kuningan",
+    "nirPassCode": "NL-2026-NGT04",
+    "foodSafetyNote": "Setelah dikukus, nugget dapat dibekukan (-18°C) dalam wadah kedap udara hingga 1 bulan sebagai stok frozen food UMKM.",
+    "antiNutrientNote": "Pengukusan awal tempe menonaktifkan sisa inhibitor tripsin kedelai dan melunakkan pati ubi ungu tanpa melarutkan antosianin.",
+    "baselineNutrition": {
+      "energy": 250,
+      "protein": 6,
+      "fiber": 0.9,
+      "sodium": 480,
+      "sugar": 2,
+      "iron": 0.7,
+      "calcium": 22,
+      "zinc": 0.6,
+      "vitA": 5
+    },
+    "items": [
+      {
+        "ingredientId": "tempe-kedelai",
+        "grams": 35,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "ubi-jalar-ungu",
+        "grams": 25,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "telur-ayam-ras",
+        "grams": 10,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-mocaf",
+        "grams": 10,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-ikan-teri",
+        "grams": 8,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "wortel",
+        "grams": 6,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "bawang-putih",
+        "grams": 2.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "seledri",
+        "grams": 2,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "ketumbar",
+        "grams": 1,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "pala",
+        "grams": 0.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "garam-beryodium",
+        "grams": 0.4,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Pengukusan Awal Tempe & Ubi Ungu",
+        "instruction": "Kukus potongan tempe dan ubi jalar ungu selama 15 menit hingga empuk, lalu haluskan selagi hangat.",
+        "durationMinutes": 15,
+        "tip": "Pastikan kukusan sudah beruap penuh sebelum tempe masuk."
+      },
+      {
+        "title": "Komplementasi Asam Amino",
+        "instruction": "Campur adonan halus dengan tepung ikan teri, telur, wortel parut halus, seledri, bawang putih, pala, ketumbar, garam, dan separuh tepung mocaf.",
+        "durationMinutes": 6,
+        "tip": "Padatkan adonan di loyang beralas kertas roti agar tidak berongga."
+      },
+      {
+        "title": "Pengukusan Loyang",
+        "instruction": "Kukus adonan dalam loyang selama 20 menit hingga matang set. Dinginkan lalu potong seragam.",
+        "durationMinutes": 20,
+        "tip": "Potong saat sudah hangat-dingin agar sisi nugget rapi."
+      },
+      {
+        "title": "Pemanggangan Minim Minyak",
+        "instruction": "Balur tipis sisa tepung mocaf, panggang atau air-fry pada suhu 175°C selama 12 menit hingga luar renyah.",
+        "durationMinutes": 12,
+        "tip": "Balik di menit ke-6 agar kecokelatan merata."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org.",
+      "Kementerian Kesehatan RI — Buku Resep Makanan Lokal Balita dan Ibu Hamil."
+    ],
+    "scholarQuery": "tempeh \"purple sweet potato\" anchovy nugget protein acceptability Indonesia",
+    "notes": "Komplementasi protein kedelai terfermentasi (tempe) + ikan teri + telur menghasilkan profil asam amino lengkap."
+  },
+  {
+    "id": "bubur-sorgum-abon",
+    "name": "Bubur Gurih Sorgum & Abon Teri Kelor",
+    "category": "PMT Balita & Pemulihan Gizi",
+    "prepTime": "10 mnt",
+    "cookTime": "28 mnt",
+    "cookingMethod": "rebus",
+    "baseTarget": "anak_4_9",
+    "yieldFactor": 1,
+    "servingWeightOverride": 210,
+    "defaultBudgetPerBase": 2900,
+    "baselineName": "Bubur Beras Putih Polos",
+    "coopOrigin": "Koperasi Sorgum NTT & Kelompok Wanita Tani Kelor",
+    "nirPassCode": "NL-2026-BBR05",
+    "foodSafetyNote": "Bubur santan sebaiknya dikonsumsi maksimal 4 jam setelah dimasak. Untuk balita 1–3 thn, sesuaikan tekstur lebih lembut.",
+    "antiNutrientNote": "Perendaman beras sorgum 6–8 jam (air rendaman dibuang & dibilas) membantu menurunkan tanin dan asam fitat.",
+    "baselineNutrition": {
+      "energy": 175,
+      "protein": 2.4,
+      "fiber": 0.3,
+      "sodium": 310,
+      "sugar": 0.5,
+      "iron": 0.3,
+      "calcium": 10,
+      "zinc": 0.4,
+      "vitA": 0
+    },
+    "items": [
+      {
+        "ingredientId": "air-kaldu",
+        "grams": 120,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "santan-encer",
+        "grams": 40,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "beras-sorgum",
+        "grams": 30,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "labu-kuning",
+        "grams": 20,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "abon-teri-kelor",
+        "grams": 12,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "bawang-putih",
+        "grams": 2,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "daun-pandan",
+        "grams": 1.2,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "daun-salam",
+        "grams": 0.8,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "garam-beryodium",
+        "grams": 0.5,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Perendaman & Pembilasan Sorgum",
+        "instruction": "Rendam beras sorgum minimal 6–8 jam sebelumnya, buang air rendaman dan bilas bersih agar tanin & fitat turun.",
+        "durationMinutes": 3,
+        "tip": "Masak dengan panci presto bisa memangkas waktu rebus hingga 50%."
+      },
+      {
+        "title": "Pemasakan Bubur Labu Kuning",
+        "instruction": "Rebus beras sorgum bersama air kaldu, labu kuning potong dadu, daun pandan, daun salam, dan bawang putih geprek hingga empuk mengental.",
+        "durationMinutes": 22,
+        "tip": "Aduk sesekali di dasar panci agar tidak gosong."
+      },
+      {
+        "title": "Penambahan Santan & Taburan Abon",
+        "instruction": "Tuang santan encer dan garam, aduk 5 menit dengan api kecil hingga matang tanak. Sajikan hangat bertabur abon teri kelor.",
+        "durationMinutes": 5,
+        "tip": "Tambahkan abon tepat saat hendak disajikan agar tetap renyah."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org.",
+      "BKPK Kemenkes RI — Survei Kesehatan Indonesia (SKI) 2023."
+    ],
+    "scholarQuery": "sorghum porridge \"moringa\" \"stunting\" children East Nusa Tenggara Indonesia",
+    "notes": "Cocok untuk program pemulihan gizi PMT Balita & anak sekolah."
+  },
+  {
+    "id": "perkedel-kembung-bayam",
+    "name": "Bakso Kukus Ikan Kembung & Bayam",
+    "category": "Lauk Padat Gizi & Bekal Anak",
+    "prepTime": "15 mnt",
+    "cookTime": "27 mnt",
+    "cookingMethod": "kukus",
+    "baseTarget": "anak_4_9",
+    "yieldFactor": 0.92,
+    "servingWeightOverride": null,
+    "defaultBudgetPerBase": 3600,
+    "baselineName": "Bakso Aci Tepung Polos",
+    "coopOrigin": "TPI Nelayan Pantura & Poktan Sayur Organik Lokal",
+    "nirPassCode": "NL-2026-BKB06",
+    "foodSafetyNote": "Periksa dua kali daging ikan kembung dengan jari bersih untuk memastikan 100% bebas duri halus sebelum dihaluskan.",
+    "antiNutrientNote": "Seduh bayam singkat 30 detik & peras lembut untuk menekan asam oksalat bebas sebelum dicampur adonan.",
+    "baselineNutrition": {
+      "energy": 165,
+      "protein": 2.2,
+      "fiber": 0.4,
+      "sodium": 540,
+      "sugar": 0.8,
+      "iron": 0.3,
+      "calcium": 12,
+      "zinc": 0.2,
+      "vitA": 0
+    },
+    "items": [
+      {
+        "ingredientId": "ikan-kembung",
+        "grams": 40,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "bayam-segar",
+        "grams": 20,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-tapioka",
+        "grams": 18,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "telur-ayam-ras",
+        "grams": 10,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "air-kaldu",
+        "grams": 15,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "bawang-putih",
+        "grams": 3,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "bawang-merah",
+        "grams": 2.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "jahe",
+        "grams": 1,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "garam-beryodium",
+        "grams": 0.7,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "merica",
+        "grams": 0.4,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Kukus & Pisahkan Duri Ikan Kembung",
+        "instruction": "Kukus ikan kembung bersama irisan jahe selama 12 menit, dinginkan sebentar lalu suwir halus sambil pisahkan seluruh duri.",
+        "durationMinutes": 12,
+        "tip": "Pilih ikan kembung bermata jernih dan insang merah segar."
+      },
+      {
+        "title": "Blanching Bayam Segar",
+        "instruction": "Seduh daun bayam dengan air panas 30 detik, peras lembut, lalu cincang halus.",
+        "durationMinutes": 2,
+        "tip": "Buang batang bayam yang tua agar tekstur bakso halus."
+      },
+      {
+        "title": "Pengadukan & Pengukusan Bakso",
+        "instruction": "Haluskan daging ikan bersama telur, bawang merah-putih, tapioka, air kaldu dingin, garam, dan merica. Aduk bayam cincang, bentuk bulat, kukus 15 menit.",
+        "durationMinutes": 15,
+        "tip": "Gunakan air es/dingin agar adonan bakso lebih kenyal alami tanpa pengawet."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Buku Resep Makanan Lokal Balita dan Ibu Hamil.",
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org."
+    ],
+    "scholarQuery": "\"Rastrelliger\" OR \"ikan kembung\" spinach meatball bakso stunting PMT Indonesia",
+    "notes": "Ikan kembung lokal kaya omega-3, vitamin B12, dan vitamin D dengan harga ekonomis bagi UMKM & Posyandu."
+  },
+  {
+    "id": "stik-mocaf-keju-katuk",
+    "name": "Stik Renyah Mocaf, Keju & Daun Katuk",
+    "category": "Jajanan Anak & Posyandu",
+    "prepTime": "15 mnt",
+    "cookTime": "20 mnt",
+    "cookingMethod": "panggang",
+    "baseTarget": "anak_4_9",
+    "yieldFactor": 0.8,
+    "servingWeightOverride": null,
+    "defaultBudgetPerBase": 2700,
+    "baselineName": "Stik Kerupuk Terigu Biasa",
+    "coopOrigin": "Klaster Mocaf Banjarnegara & Kebun Katuk Lokal",
+    "nirPassCode": "NL-2026-SMK07",
+    "foodSafetyNote": "Pastikan daun katuk matang sempurna (blanching + panggang); hindari konsumsi daun katuk mentah dalam jumlah besar.",
+    "antiNutrientNote": "Pemanasan/blanching daun katuk menurunkan papaverin serta menjaga warna hijau klorofil tetap cerah.",
+    "baselineNutrition": {
+      "energy": 220,
+      "protein": 2.5,
+      "fiber": 0.6,
+      "sodium": 390,
+      "sugar": 1.5,
+      "iron": 0.5,
+      "calcium": 15,
+      "zinc": 0.2,
+      "vitA": 0
+    },
+    "items": [
+      {
+        "ingredientId": "tepung-mocaf",
+        "grams": 26,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "telur-ayam-ras",
+        "grams": 10,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "keju-cheddar",
+        "grams": 8,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "daun-katuk",
+        "grams": 8,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "margarin",
+        "grams": 5,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-sagu",
+        "grams": 6,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "bawang-putih",
+        "grams": 1.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "garam-beryodium",
+        "grams": 0.2,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Ekstrak Halus Daun Katuk",
+        "instruction": "Blanching daun katuk 45 detik, tiriskan, lalu blender bersama telur dan bawang putih hingga lembut.",
+        "durationMinutes": 3,
+        "tip": "Gunakan hanya daun katuk muda agar tidak berserat kasar."
+      },
+      {
+        "title": "Pembentukan Adonan Bebas Gluten",
+        "instruction": "Campur tepung mocaf, tepung sagu, keju parut, margarin, dan sedikit garam. Tuang campuran telur-katuk, uleni kalis.",
+        "durationMinutes": 6,
+        "tip": "Kurangi garam jika memakai keju cheddar dengan natrium sangat tinggi."
+      },
+      {
+        "title": "Penggilasan & Pemanggangan",
+        "instruction": "Gilas tipis ±2 mm, potong memanjang ukuran jari anak, panggang 150°C selama 19 menit hingga kering renyah.",
+        "durationMinutes": 19,
+        "tip": "Ketebalan seragam mencegah stik tipis gosong duluan."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org.",
+      "Permenkes RI No. 28 Tahun 2019 tentang Angka Kecukupan Gizi."
+    ],
+    "scholarQuery": "mocaf \"Sauropus androgynus\" OR \"daun katuk\" cheese stick nutrition Indonesia",
+    "notes": "Camilan bebas gluten tinggi kalsium, vitamin A, dan vitamin C; cocok untuk anak maupun ibu menyusui."
+  },
+  {
+    "id": "puding-labu-kacang-hijau",
+    "name": "Puding Sutra Labu Kuning & Kacang Hijau Rendah Gula",
+    "category": "Minuman / Puding Sehat",
+    "prepTime": "12 mnt",
+    "cookTime": "25 mnt",
+    "cookingMethod": "rebus",
+    "baseTarget": "anak_4_9",
+    "yieldFactor": 0.95,
+    "servingWeightOverride": null,
+    "defaultBudgetPerBase": 2400,
+    "baselineName": "Puding Instan Perisa & Gula Tinggi",
+    "coopOrigin": "Koperasi Petani Kacang Hijau Demak & Sentra Labu Lokal",
+    "nirPassCode": "NL-2026-PLK08",
+    "foodSafetyNote": "Simpan puding dalam lemari pendingin (4°C) dan konsumsi dalam 2–3 hari.",
+    "antiNutrientNote": "Perendaman kacang hijau 3 jam mempersingkat perebusan serta membantu mengurangi oligosakarida penyebab kembung.",
+    "baselineNutrition": {
+      "energy": 145,
+      "protein": 0.8,
+      "fiber": 0.4,
+      "sodium": 85,
+      "sugar": 22,
+      "iron": 0.1,
+      "calcium": 18,
+      "zinc": 0.05,
+      "vitA": 0
+    },
+    "items": [
+      {
+        "ingredientId": "air-kaldu",
+        "grams": 80,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "labu-kuning",
+        "grams": 35,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "santan-encer",
+        "grams": 30,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "kacang-hijau",
+        "grams": 16,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "susu-sapi-uht",
+        "grams": 25,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "agar-agar-bubuk",
+        "grams": 1.5,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "gula-aren",
+        "grams": 5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "daun-pandan",
+        "grams": 1.5,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Perebusan Kacang Hijau & Labu",
+        "instruction": "Rebus kacang hijau (sudah direndam) bersama daun pandan hingga empuk (15 menit). Kukus labu kuning 12 menit.",
+        "durationMinutes": 15,
+        "tip": "Pilih labu kuning tua agar manis alami lebih kuat."
+      },
+      {
+        "title": "Penghalusan Tekstur Sutra",
+        "instruction": "Blender kacang hijau matang dan labu kuning bersama susu UHT serta air matang hingga lembut. Saring bila untuk balita.",
+        "durationMinutes": 3,
+        "tip": "Tunggu uap panas berkurang sebelum memblender."
+      },
+      {
+        "title": "Pemasakan Agar-Agar",
+        "instruction": "Campur adonan halus dengan santan encer, agar-agar plain, dan gula aren. Masak sambil terus diaduk hingga mendidih singkat, tuang ke cup.",
+        "durationMinutes": 7,
+        "tip": "Aduk perlahan searah agar santan dan susu tidak pecah."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org.",
+      "Permenkes RI No. 30 Tahun 2013 jo. No. 63 Tahun 2015 (Pengendalian Gula GGL)."
+    ],
+    "scholarQuery": "pumpkin \"mung bean\" pudding beta carotene low sugar children PMT Indonesia",
+    "notes": "Memanfaatkan rasa manis alami labu kuning sehingga gula jauh lebih rendah daripada puding instan."
+  },
+  {
+    "id": "sempol-lele-wortel",
+    "name": "Sempol Panggang Ikan Lele & Wortel",
+    "category": "Jajanan Anak & Posyandu",
+    "prepTime": "15 mnt",
+    "cookTime": "20 mnt",
+    "cookingMethod": "tumis",
+    "baseTarget": "anak_4_9",
+    "yieldFactor": 0.88,
+    "servingWeightOverride": null,
+    "defaultBudgetPerBase": 2800,
+    "baselineName": "Sempol Ayam Tepung Goreng Jelantah",
+    "coopOrigin": "Pokdakan Budidaya Lele Bioflok & Petani Wortel Dataran Tinggi",
+    "nirPassCode": "NL-2026-SLW09",
+    "foodSafetyNote": "Gunakan stik es krim tumpul untuk anak usia dini/balita sebagai pengganti tusuk sate runcing.",
+    "antiNutrientNote": "Sedikit minyak sawit fortifikasi Vit. A pada olesan panggang meningkatkan penyerapan beta-karoten wortel tanpa serapan minyak jelantah.",
+    "baselineNutrition": {
+      "energy": 235,
+      "protein": 3.4,
+      "fiber": 0.4,
+      "sodium": 460,
+      "sugar": 1.2,
+      "iron": 0.5,
+      "calcium": 14,
+      "zinc": 0.3,
+      "vitA": 5
+    },
+    "items": [
+      {
+        "ingredientId": "ikan-lele",
+        "grams": 38,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-tapioka",
+        "grams": 20,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "wortel",
+        "grams": 14,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-terigu-sedang-sni",
+        "grams": 8,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "telur-ayam-ras",
+        "grams": 12,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "daun-bawang",
+        "grams": 4,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "bawang-putih",
+        "grams": 2.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "minyak-sawit-fortifikasi",
+        "grams": 2,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "garam-beryodium",
+        "grams": 0.6,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "merica",
+        "grams": 0.3,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Haluskan Fillet Ikan Lele",
+        "instruction": "Bersihkan fillet lele segar bebas duri, lumuri sedikit perasan jeruk nipis (bilas), lalu haluskan dagingnya.",
+        "durationMinutes": 5,
+        "tip": "Buang kulit berlendir agar aroma lebih netral bagi anak."
+      },
+      {
+        "title": "Pencampuran Adonan Sempol",
+        "instruction": "Campur lele halus, tapioka, terigu SNI, separuh bagian telur, wortel parut halus, daun bawang, bawang putih, garam, dan merica.",
+        "durationMinutes": 5,
+        "tip": "Olesi tangan dengan sedikit minyak saat melilitkan adonan ke stik."
+      },
+      {
+        "title": "Perebusan Hingga Matang Dalam",
+        "instruction": "Rebus sempol dalam air mendidih 12 menit hingga matang mengapung dan kokoh, tiriskan.",
+        "durationMinutes": 12,
+        "tip": "Pastikan bagian tengah tidak mentah sebelum dipanggang."
+      },
+      {
+        "title": "Celup Telur & Panggang Teflon",
+        "instruction": "Celupkan ke sisa kocokan telur, lalu panggang di teflon beroles tipis minyak sawit fortifikasi selama 6–8 menit sambil dibolak-balik.",
+        "durationMinutes": 7,
+        "tip": "Api kecil-sedang membuat lapisan telur keemasan dan harum."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org.",
+      "SNI 3751 & SNI 7709 (Fortifikasi Tepung Terigu & Minyak Goreng Sawit)."
+    ],
+    "scholarQuery": "\"Clarias\" OR \"ikan lele\" carrot sempol fortification nutrition children Indonesia",
+    "notes": "Kaya vitamin D alami dari ikan lele budidaya serta beta-karoten dari wortel."
+  },
+  {
+    "id": "bola-tahu-hati-ubi",
+    "name": "Bola-Bola Tahu, Hati Ayam & Ubi Oranye (Anti-Anemia)",
+    "category": "PMT Balita & Pemulihan Gizi",
+    "prepTime": "12 mnt",
+    "cookTime": "25 mnt",
+    "cookingMethod": "kukus",
+    "baseTarget": "anak_4_9",
+    "yieldFactor": 0.9,
+    "servingWeightOverride": null,
+    "defaultBudgetPerBase": 2600,
+    "baselineName": "Bola Tahu Goreng Tepung Polos",
+    "coopOrigin": "Sentra Tahu Lokal & Peternak Ayam Rakyat",
+    "nirPassCode": "NL-2026-BTH10",
+    "foodSafetyNote": "Pastikan hati ayam matang sempurna (tidak berwarna merah muda di tengah). Rotasikan menu hati ayam 1–2×/minggu karena retinol sangat tinggi.",
+    "antiNutrientNote": "Zat besi heme pada hati ayam memiliki bioavailabilitas tinggi serta membantu absorpsi zat besi non-heme dari tahu putih.",
+    "baselineNutrition": {
+      "energy": 185,
+      "protein": 4.5,
+      "fiber": 0.5,
+      "sodium": 390,
+      "sugar": 0.8,
+      "iron": 1.1,
+      "calcium": 45,
+      "zinc": 0.4,
+      "vitA": 10
+    },
+    "items": [
+      {
+        "ingredientId": "tahu-putih",
+        "grams": 32,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "ubi-jalar-oranye",
+        "grams": 24,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "hati-ayam",
+        "grams": 16,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "telur-ayam-ras",
+        "grams": 10,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-beras",
+        "grams": 8,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "daun-bawang",
+        "grams": 4,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "bawang-putih",
+        "grams": 2.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "bawang-merah",
+        "grams": 2,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "jahe",
+        "grams": 1,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "daun-salam",
+        "grams": 0.5,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "garam-beryodium",
+        "grams": 0.5,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Perebusan Aromatik Hati Ayam",
+        "instruction": "Rebus hati ayam bersama daun salam dan jahe memar 10 menit hingga matang penuh dan tidak amis, tiriskan lalu cincang halus.",
+        "durationMinutes": 10,
+        "tip": "Buang kantong empedu/bagian kehijauan sebelum merebus agar tidak pahit."
+      },
+      {
+        "title": "Penghalusan Tahu & Ubi Oranye",
+        "instruction": "Kukus ubi jalar oranye hingga empuk. Peras ringan air pada tahu putih lalu haluskan bersama ubi dan telur.",
+        "durationMinutes": 10,
+        "tip": "Jangan terlalu basah agar bola tahu mudah dibentuk."
+      },
+      {
+        "title": "Pengukusan Bola Gizi",
+        "instruction": "Campur hati ayam cincang, tepung beras, daun bawang, bawang merah-putih halus, dan garam. Bentuk bola, kukus 15 menit.",
+        "durationMinutes": 15,
+        "tip": "Alasi saringan kukusan dengan daun pisang agar harum."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Buku Resep Makanan Lokal Balita dan Ibu Hamil.",
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org."
+    ],
+    "scholarQuery": "\"chicken liver\" OR \"hati ayam\" tofu \"sweet potato\" iron anemia complementary food Indonesia",
+    "notes": "Catatan keamanan gizi: Disarankan 1–2× per minggu dalam rotasi PMT karena kandungan vitamin A (retinol) hati ayam sangat tinggi."
+  },
+  {
+    "id": "pepes-patin-tempe",
+    "name": "Pepes Kukus Ikan Patin, Tempe & Kemangi",
+    "category": "Menu Umum UMKM",
+    "prepTime": "15 mnt",
+    "cookTime": "33 mnt",
+    "cookingMethod": "kukus",
+    "baseTarget": "umum",
+    "yieldFactor": 0.9,
+    "servingWeightOverride": null,
+    "defaultBudgetPerBase": 7200,
+    "baselineName": "Ikan Goreng Tepung Warung",
+    "coopOrigin": "Kelompok Pembudidaya Patin & Pengrajin Tempe Lokal",
+    "nirPassCode": "NL-2026-PPT11",
+    "foodSafetyNote": "Bungkus rapat daun pisang dan kukus minimal 30 menit hingga suhu inti ikan aman. Periksa duri bila disajikan untuk anak.",
+    "antiNutrientNote": "Pengukusan dalam daun pisang mencegah oksidasi asam lemak ikan dan menghindari tambahan lemak jenuh dari minyak goreng.",
+    "baselineNutrition": {
+      "energy": 340,
+      "protein": 16,
+      "fiber": 0.5,
+      "sodium": 680,
+      "sugar": 2,
+      "iron": 1.2,
+      "calcium": 35,
+      "zinc": 0.8,
+      "vitA": 18
+    },
+    "items": [
+      {
+        "ingredientId": "ikan-patin",
+        "grams": 100,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tempe-kedelai",
+        "grams": 50,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tomat",
+        "grams": 20,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "daun-kemangi",
+        "grams": 12,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "bawang-merah",
+        "grams": 10,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "bawang-putih",
+        "grams": 6,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "kunyit",
+        "grams": 4,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "jahe",
+        "grams": 3,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "serai",
+        "grams": 4,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "daun-salam",
+        "grams": 2,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "garam-beryodium",
+        "grams": 1.4,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "gula-aren",
+        "grams": 2,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Marinasi Bumbu Kuning",
+        "instruction": "Haluskan bawang merah, bawang putih, kunyit, jahe, garam, dan gula aren. Lumurkan ke ikan patin & irisan tempe, diamkan 15 menit.",
+        "durationMinutes": 15,
+        "tip": "Tambahkan sedikit irisan cabai merah bila untuk selera pedas dewasa."
+      },
+      {
+        "title": "Pembungkusan Daun Pisang",
+        "instruction": "Layukan daun pisang di atas api sebentar agar tidak sobek. Tata daun salam, serai, patin, tempe berbumbu, tomat, dan kemangi. Gulung & semat.",
+        "durationMinutes": 6,
+        "tip": "Lap bersih daun pisang sebelum digunakan."
+      },
+      {
+        "title": "Pengukusan & Bakar Singkat",
+        "instruction": "Kukus 30 menit hingga bumbu meresap dan ikan empuk. Opsional panggang 3 menit di wajan datar untuk aroma asap daun pisang.",
+        "durationMinutes": 30,
+        "tip": "Tanpa setetes pun minyak goreng!"
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org.",
+      "Acuan Label Gizi BPOM (2.150 kkal/hari — Menu Umum/Dewasa)."
+    ],
+    "scholarQuery": "\"Pangasius\" OR \"ikan patin\" tempeh pepes steaming nutritional quality Indonesia",
+    "notes": "Basis porsi Umum/Dewasa (otomatis mengecil menjadi ~0,71× saat Anda berpindah ke mode Anak 4–9 thn)."
+  },
+  {
+    "id": "bolu-pisang-sorgum-kakao",
+    "name": "Bolu Kukus Pisang Kepok, Sorgum & Kakao Rendah Gula",
+    "category": "Menu Umum UMKM",
+    "prepTime": "15 mnt",
+    "cookTime": "24 mnt",
+    "cookingMethod": "kukus",
+    "baseTarget": "umum",
+    "yieldFactor": 0.9,
+    "servingWeightOverride": null,
+    "defaultBudgetPerBase": 4200,
+    "baselineName": "Bolu Terigu & Gula Pasir Konvensional",
+    "coopOrigin": "Koperasi Sorgum Lokal, Petani Pisang & Kakao Nusantara",
+    "nirPassCode": "NL-2026-BPS12",
+    "foodSafetyNote": "Dinginkan bolu di suhu ruang sebelum ditutup rapat agar tidak berembun dan cepat berjamur.",
+    "antiNutrientNote": "Substitusi >60% terigu dengan sorgum meningkatkan serat & mineral; gunakan kakao murni tanpa gula tambahan.",
+    "baselineNutrition": {
+      "energy": 295,
+      "protein": 4,
+      "fiber": 0.7,
+      "sodium": 240,
+      "sugar": 26,
+      "iron": 0.9,
+      "calcium": 24,
+      "zinc": 0.4,
+      "vitA": 25
+    },
+    "items": [
+      {
+        "ingredientId": "pisang-kepok",
+        "grams": 45,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-sorgum",
+        "grams": 25,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "tepung-terigu-sedang-sni",
+        "grams": 15,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "telur-ayam-ras",
+        "grams": 22,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "susu-sapi-uht",
+        "grams": 18,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "minyak-kelapa-goreng",
+        "grams": 8,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "kakao-bubuk",
+        "grams": 5,
+        "group": "utama"
+      },
+      {
+        "ingredientId": "gula-aren",
+        "grams": 7,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "baking-powder",
+        "grams": 0.8,
+        "group": "bumbu"
+      },
+      {
+        "ingredientId": "vanila",
+        "grams": 0.4,
+        "group": "bumbu"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Pelumatan Pisang Kepok Matang",
+        "instruction": "Lumatkan pisang kepok matang berbintik dengan garpu agar manis alaminya keluar maksimal.",
+        "durationMinutes": 3,
+        "tip": "Semakin matang pisang, semakin sedikit gula yang dibutuhkan."
+      },
+      {
+        "title": "Pengocokan Telur & Gula Aren",
+        "instruction": "Kocok telur, gula aren, dan vanila hingga berbuih ringan dan gula larut sempurna.",
+        "durationMinutes": 4,
+        "tip": "Cukup pakai whisk tangan, tidak wajib mixer besar."
+      },
+      {
+        "title": "Aduk Lipat Kering & Basah",
+        "instruction": "Ayak tepung sorgum, terigu SNI, kakao murni, dan baking powder. Masukkan bergantian dengan susu UHT, lalu aduk lipat pisang lumat & minyak kelapa.",
+        "durationMinutes": 4,
+        "tip": "Pastikan tidak ada minyak mengendap di dasar wadah agar bolu tidak bantat."
+      },
+      {
+        "title": "Pengukusan Mekar",
+        "instruction": "Tuang ke loyang/cup hingga ¾ penuh. Kukus 24 menit dengan tutup dibungkus kain bersih, uji tusuk sebelum diangkat.",
+        "durationMinutes": 24,
+        "tip": "Jangan membuka tutup kukusan pada 15 menit pertama."
+      }
+    ],
+    "references": [
+      "Kementerian Kesehatan RI — Tabel Komposisi Pangan Indonesia (TKPI) / panganku.org.",
+      "SNI 3751 / Permenperin RI No. 1 Tahun 2021 (Fortifikasi Wajib Tepung Terigu).",
+      "Permenkes RI No. 30 Tahun 2013 jo. No. 63 Tahun 2015 (Pengurangan Gula GGL)."
+    ],
+    "scholarQuery": "sorghum flour \"banana cake\" OR \"bolu pisang\" cocoa fiber sensory Indonesia",
+    "notes": "Produk bakery UMKM bernilai tambah tinggi: kaya serat pangan, zat besi, magnesium, dan jauh lebih rendah gula."
+  }
+]

@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-cream: #F7F4EE;
+  --color-cream-subtle: #EFEAE0;
+  --color-warm-border: #DDD6C8;
+  --color-ink: #181C19;
+  --color-ink-muted: #525853;
+  --color-forest: #1E6B3B;
+  --color-forest-soft: #E5F3EA;
+  --color-amber-warn: #B45309;
+  --color-amber-soft: #FEF3C7;
+  --color-crimson: #B91C1C;
+  --color-crimson-soft: #FEE2E2;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+  }
+
+  html[data-font-scale="normal"] {
+    font-size: 16px;
+  }
+
+  html[data-font-scale="besar"] {
+    font-size: 18px;
+  }
+
+  html[data-font-scale="sangat_besar"] {
+    font-size: 20px;
+  }
+
+  body {
+    background-color: #F7F4EE;
+    color: #181C19;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid #1E6B3B;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body[data-print-target="label"] * {
+    visibility: hidden !important;
+  }
+
+  body[data-print-target="label"] #printableLabelArea,
+  body[data-print-target="label"] #printableLabelArea * {
+    visibility: visible !important;
+  }
+
+  body[data-print-target="label"] #printableLabelArea {
+    position: fixed !important;
+    top: 8mm !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 112mm !important;
+    max-width: 96% !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+  }
+}
