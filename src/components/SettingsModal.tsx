@@ -89,7 +89,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <h2 id="settings-modal-title" className="font-serif text-xl sm:text-2xl font-bold text-[#181C19]">
               Pengaturan, Cadangan &amp; Uji Mandiri
             </h2>
-            <p className="text-sm text-[#525853]">Nutri-Lokal v4.0 · IndexedDB Offline-First</p>
+            <p className="text-sm text-[#525853]">Nutri-Lokal v4.1 · IndexedDB Offline-First</p>
           </div>
           <button
             type="button"
@@ -246,7 +246,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="min-h-[46px] px-4 rounded-xl bg-[#181C19] hover:bg-[#2A302C] text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
               >
                 <Play className="w-4 h-4" />
-                <span>Jalankan 7 Uji Otomatis</span>
+                <span>Jalankan 8 Uji Otomatis</span>
               </button>
             </div>
 

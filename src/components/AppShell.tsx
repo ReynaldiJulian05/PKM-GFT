@@ -11,9 +11,12 @@ import {
   Leaf,
   PlusCircle,
   X,
+  RefreshCw,
+  MapPin,
 } from 'lucide-react';
 import type { ConsumerGroupId, FontScalePreset, MainTab, UiMode } from '../types';
 import { CONSUMER_PROFILES } from '../data/profiles';
+import { ALL_PROVINCE_OPTIONS } from '../data/nbmPph2024';
 
 interface AppShellProps {
   uiMode: UiMode;
@@ -24,7 +27,11 @@ interface AppShellProps {
   onChangeTab: (tab: MainTab) => void;
   consumerGroup: ConsumerGroupId;
   onChangeConsumerGroup: (id: ConsumerGroupId) => void;
+  selectedProvinceId: string;
+  onChangeProvinceId: (id: string) => void;
   isOnline: boolean;
+  swUpdateAvailable: boolean;
+  onApplySwUpdate: () => void;
   canInstallPwa: boolean;
   isPwaInstalled: boolean;
   isIOS: boolean;
@@ -59,7 +66,11 @@ export const AppShell: React.FC<AppShellProps> = ({
   onChangeTab,
   consumerGroup,
   onChangeConsumerGroup,
+  selectedProvinceId,
+  onChangeProvinceId,
   isOnline,
+  swUpdateAvailable,
+  onApplySwUpdate,
   canInstallPwa,
   isPwaInstalled,
   isIOS,
@@ -93,6 +104,25 @@ export const AppShell: React.FC<AppShellProps> = ({
         >
           <WifiOff className="w-4 h-4 shrink-0" />
           <span>Mode Tanpa Internet Aktif — Seluruh resep lokal, 140 bahan TKPI, dan hitungan gizi tetap berjalan penuh.</span>
+        </div>
+      )}
+
+      {/* Friendly Service Worker Update Banner */}
+      {swUpdateAvailable && (
+        <div
+          role="status"
+          data-testid="sw-update-banner"
+          className="no-print bg-[#1E6B3B] text-white px-4 py-2.5 flex flex-wrap items-center justify-center gap-3 text-sm font-bold"
+        >
+          <span>Versi baru tersedia — Ketuk untuk perbarui</span>
+          <button
+            type="button"
+            onClick={onApplySwUpdate}
+            className="min-h-[40px] px-4 rounded-xl bg-white text-[#1E6B3B] font-extrabold text-sm inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>Perbarui Sekarang</span>
+          </button>
         </div>
       )}
 
@@ -166,20 +196,38 @@ export const AppShell: React.FC<AppShellProps> = ({
               </div>
             </nav>
 
-            <div className="p-3.5 border-t border-[#DDD6C8] space-y-2 bg-[#F7F4EE]/60">
-              <div className="text-xs font-semibold text-[#525853]">Target Gizi Aktif</div>
-              <select
-                aria-label="Pilih target konsumen"
-                value={consumerGroup}
-                onChange={(e) => onChangeConsumerGroup(e.target.value as ConsumerGroupId)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-white border border-[#DDD6C8] text-sm font-semibold text-[#181C19]"
-              >
-                {Object.values(CONSUMER_PROFILES).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
+            <div className="p-3.5 border-t border-[#DDD6C8] space-y-2.5 bg-[#F7F4EE]/60">
+              <div>
+                <div className="text-xs font-semibold text-[#525853] mb-1">Target Gizi Aktif</div>
+                <select
+                  aria-label="Pilih target konsumen"
+                  value={consumerGroup}
+                  onChange={(e) => onChangeConsumerGroup(e.target.value as ConsumerGroupId)}
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-white border border-[#DDD6C8] text-sm font-semibold text-[#181C19]"
+                >
+                  {Object.values(CONSUMER_PROFILES).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-[#525853] mb-1">Wilayah / Provinsi (PPH)</div>
+                <select
+                  aria-label="Pilih wilayah atau provinsi Anda"
+                  data-testid="province-select-umkm"
+                  value={selectedProvinceId}
+                  onChange={(e) => onChangeProvinceId(e.target.value)}
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-white border border-[#DDD6C8] text-sm font-semibold text-[#181C19]"
+                >
+                  {ALL_PROVINCE_OPTIONS.map((prov) => (
+                    <option key={prov.id} value={prov.id}>
+                      {prov.name} ({prov.pphScore2023.toFixed(1).replace('.', ',')})
+                    </option>
+                  ))}
+                </select>
+              </div>
               <button
                 type="button"
                 onClick={onOpenSettings}
@@ -318,23 +366,48 @@ export const AppShell: React.FC<AppShellProps> = ({
                   </div>
                 </div>
 
-                {/* Consumer Profile quick selector in Mode Mudah */}
-                <div className="flex items-center gap-2">
-                  <label htmlFor="mudah-profile-select" className="text-sm font-bold text-[#525853]">
-                    Untuk:
-                  </label>
-                  <select
-                    id="mudah-profile-select"
-                    value={consumerGroup}
-                    onChange={(e) => onChangeConsumerGroup(e.target.value as ConsumerGroupId)}
-                    className="min-h-[44px] px-3 rounded-xl bg-white border border-[#DDD6C8] text-sm font-bold text-[#181C19]"
-                  >
-                    {Object.values(CONSUMER_PROFILES).map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.shortLabel}
-                      </option>
-                    ))}
-                  </select>
+                {/* Consumer Profile + Province quick selectors in Mode Mudah */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <label htmlFor="mudah-profile-select" className="text-sm font-bold text-[#525853]">
+                      Untuk:
+                    </label>
+                    <select
+                      id="mudah-profile-select"
+                      value={consumerGroup}
+                      onChange={(e) => onChangeConsumerGroup(e.target.value as ConsumerGroupId)}
+                      className="min-h-[44px] px-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm font-bold text-[#181C19]"
+                    >
+                      {Object.values(CONSUMER_PROFILES).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.shortLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <label
+                      htmlFor="mudah-province-select"
+                      className="inline-flex items-center gap-1 text-sm font-bold text-[#525853]"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-[#1E6B3B] shrink-0" />
+                      <span>Wilayah:</span>
+                    </label>
+                    <select
+                      id="mudah-province-select"
+                      data-testid="province-select"
+                      value={selectedProvinceId}
+                      onChange={(e) => onChangeProvinceId(e.target.value)}
+                      className="min-h-[44px] max-w-[190px] sm:max-w-[230px] px-2.5 rounded-xl bg-white border border-[#DDD6C8] text-sm font-bold text-[#181C19]"
+                    >
+                      {ALL_PROVINCE_OPTIONS.map((prov) => (
+                        <option key={prov.id} value={prov.id}>
+                          {prov.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
             )}

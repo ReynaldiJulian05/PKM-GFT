@@ -166,6 +166,7 @@ export interface AppSettings {
   weightMode: WeightMode;
   portions: number;
   activeRecipeId: string;
+  selectedProvinceId: string;
 }
 
 export interface TrafficLightMetric {

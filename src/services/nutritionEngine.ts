@@ -45,6 +45,65 @@ export function nullableNum(val: unknown): number | null {
 }
 
 /**
+ * TKPI Kemenkes RI code format support:
+ * - 3-digit book PDF format (TKPI 2020): AP025, ER073, MP004, QR001
+ * - 4-digit panganku.org portal format: AP0272, CR0059, GP0053, FP0011
+ */
+export const TKPI_CODE_REGEX = /^[A-Z]{2}\d{3,4}$/;
+
+export function normalizeTkpiCode(code?: string | null): string | null {
+  const clean = String(code || '').trim().toUpperCase().replace(/[\s-]+/g, '');
+  return clean ? clean : null;
+}
+
+export function isValidTkpiCode(code?: string | null): boolean {
+  const norm = normalizeTkpiCode(code);
+  return norm !== null && TKPI_CODE_REGEX.test(norm);
+}
+
+/**
+ * Official TKPI Kemenkes RI (panganku.org) Vitamin A (mcg RAE) formula:
+ * Vitamin A (mcg RAE) = Retinol (mcg) + (Beta-Karoten / 12) + (Karotenoid Provitamin A lainnya / 24)
+ * Note: Retinol and Beta-Karoten remain stored separately so Child UL only checks Preformed Retinol.
+ */
+export function computeVitaminARae(params: {
+  retinolMcg?: number | null;
+  betaCaroteneMcg?: number | null;
+  otherProvitaminACarotenoidsMcg?: number | null;
+  totalCaroteneMcg?: number | null;
+}): number | null {
+  const retinol = nullableNum(params.retinolMcg);
+  const beta = nullableNum(params.betaCaroteneMcg);
+  let other = nullableNum(params.otherProvitaminACarotenoidsMcg);
+
+  if (other === null) {
+    const totalCar = nullableNum(params.totalCaroteneMcg);
+    if (totalCar !== null) {
+      other = beta !== null ? Math.max(0, totalCar - beta) : Math.max(0, totalCar);
+    }
+  }
+
+  if (retinol === null && beta === null && other === null) return null;
+  const rae = (retinol ?? 0) + (beta ?? 0) / 12 + (other ?? 0) / 24;
+  return Math.round(rae * 10) / 10;
+}
+
+/**
+ * Official TKPI Kemenkes RI cooked conversion formula (per 100 g edible cooked food):
+ * Nilai Gizi Matang = Nilai Gizi Mentah × (1 / Yield Factor) × Retention Factor
+ */
+export function computeCookedNutrientPer100g(
+  rawPer100g: number | null,
+  yieldFactor: number,
+  retentionFactor = 1
+): number | null {
+  if (rawPer100g === null || !Number.isFinite(rawPer100g)) return null;
+  const safeYield = yieldFactor > 0 ? yieldFactor : 1;
+  const safeRetention = retentionFactor >= 0 ? retentionFactor : 1;
+  return rawPer100g * (1 / safeYield) * safeRetention;
+}
+
+/**
  * TKPI 2020 Bab 2.7 BDD formula:
  * Berat Kotor Pasar = (Berat Bersih BDD × 100) ÷ BDD(%)
  */
@@ -114,14 +173,24 @@ export function computeNutritionDetailed(
     }
 
     for (const k of allKeys) {
-      const val = nullableNum(ing.nutrientsPer100g?.[k]);
+      let val = nullableNum(ing.nutrientsPer100g?.[k]);
+      // Official TKPI Vitamin A RAE derivation if vitA is null but retinol/beta-carotene/totalCarotene exist
+      if (k === 'vitA' && val === null) {
+        val = computeVitaminARae({
+          retinolMcg: ing.nutrientsPer100g?.retinolMcg,
+          betaCaroteneMcg: ing.nutrientsPer100g?.betaCaroteneMcg,
+          totalCaroteneMcg: ing.nutrientsPer100g?.totalCaroteneMcg,
+        });
+      }
       if (val === null) {
         hasAnyMissing[k] = true;
       } else {
         hasAnyValue[k] = true;
         const retention =
           (method.retention as Record<string, number | undefined>)[k] ??
-          (k === 'retinolMcg' || k === 'betaCaroteneMcg' ? method.retention.vitA ?? 1 : 1);
+          (k === 'retinolMcg' || k === 'betaCaroteneMcg' || k === 'totalCaroteneMcg'
+            ? method.retention.vitA ?? 1
+            : 1);
         totals[k] += (val * grams * retention) / 100;
         if (ing.nutrientValueTypes?.[k] === 'borrowed') {
           usedBorrowedSet.add(k);

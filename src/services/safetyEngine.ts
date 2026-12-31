@@ -15,12 +15,17 @@ import {
   type SafetyWatchRule,
 } from '../data/safetyGuard';
 import {
+  computeCookedNutrientPer100g,
   computeGrossGramsFromBDD,
   computeNutritionDetailed,
+  computeVitaminARae,
   formatBPOMVal,
+  isValidTkpiCode,
+  normalizeTkpiCode,
   nullableNum,
   roundBPOM,
 } from './nutritionEngine';
+import { getProvincePph } from '../data/nbmPph2024';
 import { autoMatchIngredientFuzzy, convertIndoUnitToGrams, parseIndoQuantity } from './unitParser';
 
 export function detectBlocklistMatch(name: string, tkpiCode?: string | null): SafetyBlockRule | null {
@@ -65,7 +70,14 @@ export function validateIngredientRecord(record: Partial<Ingredient>): Ingredien
   const warnings: string[] = [];
 
   const name = String(record.name || '').trim();
-  const code = String(record.tkpiCode || '').trim().toUpperCase();
+  const code = normalizeTkpiCode(record.tkpiCode) || '';
+
+  // 0. Validate TKPI code format (3-digit TKPI 2020 PDF & 4-digit panganku.org portal)
+  if (code && !isValidTkpiCode(code)) {
+    warnings.push(
+      `Format kode TKPI "${code}" tidak standar (gunakan 3 digit seperti AP025/ER073 atau 4 digit panganku.org seperti AP0272/GP0053).`
+    );
+  }
 
   // 1. Red Blocklist check
   const bl = detectBlocklistMatch(name, code);
@@ -74,7 +86,7 @@ export function validateIngredientRecord(record: Partial<Ingredient>): Ingredien
     return { valid: false, blocked: true, errors, warnings };
   }
 
-  // 2. QR001 TKPI 2020 printed typo guard (hal. 136: Energi 0.1 / Lemak 17)
+  // 2. QR001 / QR0001 TKPI 2020 printed typo guard (hal. 136: Energi 0.1 / Lemak 17)
   const n = record.nutrientsPer100g || {};
   const energy = nullableNum(n.energy);
   const fat = nullableNum(n.fat);
@@ -85,7 +97,7 @@ export function validateIngredientRecord(record: Partial<Ingredient>): Ingredien
   const ash = nullableNum(n.ash);
 
   if (
-    (code === 'QR001' || /air\s+kelapa\s+muda/i.test(name)) &&
+    (code === 'QR001' || code === 'QR0001' || /air\s+kelapa\s+muda/i.test(name)) &&
     energy !== null &&
     fat !== null &&
     energy < 2 &&
@@ -407,6 +419,28 @@ export function runSystemSelfTests(
     name: 'Katalog TKPI 130+ Bahan, 12 Resep & Sinonim Daerah',
     passed: test7Pass,
     detail: `${ingredients.length} bahan & ${recipes.length} resep • brambang→${synBrambang?.name}, waluh→${synWaluh?.name}, aci→${synAci?.name}`,
+  });
+
+  // 8. TKPI 3/4-Digit Code, Vitamin A RAE, Cooked Yield Formula & NBM 2024 PPH Lookup
+  const code3Ok = isValidTkpiCode('AP025') && isValidTkpiCode('ER073');
+  const code4Ok = isValidTkpiCode('AP0272') && isValidTkpiCode('GP0053');
+  const raeTest = computeVitaminARae({ retinolMcg: 100, betaCaroteneMcg: 1200, otherProvitaminACarotenoidsMcg: 240 }); // 100 + 100 + 10 = 210
+  const cookedTest = computeCookedNutrientPer100g(100, 0.8, 0.8); // 100 * (1/0.8) * 0.8 = 100
+  const banten = getProvincePph('banten');
+  const ntt = getProvincePph('nusa_tenggara_timur');
+  const test8Pass =
+    code3Ok &&
+    code4Ok &&
+    raeTest === 210 &&
+    cookedTest !== null &&
+    Math.abs(cookedTest - 100) < 0.01 &&
+    banten.pphScore2023 === 92.99 &&
+    ntt.pphScore2023 === 73.7;
+  results.push({
+    id: 'tkpi-rae-nbm-pph',
+    name: 'Standar TKPI panganku.org (3/4-Digit, RAE) & NBM PPH 2024',
+    passed: test8Pass,
+    detail: `AP025/AP0272 valid • Vit A RAE=${raeTest} mcg • Banten PPH ${banten.pphScore2023}, NTT PPH ${ntt.pphScore2023}`,
   });
 
   return results;

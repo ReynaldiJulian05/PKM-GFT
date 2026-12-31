@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nutri-lokal-v4-static-1';
+const CACHE_NAME = 'nutri-lokal-v4.1-static';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -7,14 +7,19 @@ const APP_SHELL_ASSETS = [
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png'
+  '/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_ASSETS).catch(() => undefined))
   );
-  self.skipWaiting();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -37,21 +42,25 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache API responses or health checks
+  // NEVER cache /api/* responses (health checks, recipe proxy, Gemini endpoints)
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(request).catch(
         () =>
           new Response(
-            JSON.stringify({ ok: false, offline: true, error: 'Sedang offline. Fitur daring butuh koneksi internet.' }),
-            { status: 503, headers: { 'Content-Type': 'application/json' } }
+            JSON.stringify({
+              ok: false,
+              offline: true,
+              error: 'Sedang offline. Fitur daring butuh koneksi internet.',
+            }),
+            { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
           )
       )
     );
     return;
   }
 
-  // Navigation requests (including Web Share Target query params): Network-first with offline index fallback
+  // Navigation HTML requests: Network-first with offline index fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)

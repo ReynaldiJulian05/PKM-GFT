@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import type {
   AppSettings,
   BatchPlanItem,
@@ -11,15 +11,33 @@ import { CURATED_INGREDIENTS } from './data/ingredients';
 import { CURATED_RECIPES } from './data/recipes';
 import { nutriDb, type NutriBackupPayload } from './db/nutriDb';
 import { checkBackendHealth, type BackendHealthStatus } from './services/externalApis';
-import { useOnlineStatus, usePWAInstall } from './hooks/useAppCapabilities';
+import {
+  useOnlineStatus,
+  usePWAInstall,
+  useServiceWorkerUpdate,
+} from './hooks/useAppCapabilities';
 import { AppShell } from './components/AppShell';
 import { ResepView } from './components/ResepView';
-import { BelanjaView } from './components/BelanjaView';
-import { BahanView } from './components/BahanView';
-import { GiziView } from './components/GiziView';
-import { RecipeImportModal } from './components/RecipeImportModal';
-import { CookingModeModal } from './components/CookingModeModal';
-import { SettingsModal } from './components/SettingsModal';
+
+// Code-split heavy views and modals so initial load on parents' phones is ultra-fast
+const BelanjaView = lazy(() =>
+  import('./components/BelanjaView').then((m) => ({ default: m.BelanjaView }))
+);
+const BahanView = lazy(() =>
+  import('./components/BahanView').then((m) => ({ default: m.BahanView }))
+);
+const GiziView = lazy(() =>
+  import('./components/GiziView').then((m) => ({ default: m.GiziView }))
+);
+const RecipeImportModal = lazy(() =>
+  import('./components/RecipeImportModal').then((m) => ({ default: m.RecipeImportModal }))
+);
+const CookingModeModal = lazy(() =>
+  import('./components/CookingModeModal').then((m) => ({ default: m.CookingModeModal }))
+);
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
 
 const DEFAULT_SETTINGS: AppSettings = {
   uiMode: 'mudah',
@@ -31,6 +49,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   weightMode: 'market_gross',
   portions: 4,
   activeRecipeId: CURATED_RECIPES[0].id,
+  selectedProvinceId: 'nasional',
 };
 
 const DEFAULT_HPP: HppSettings = {
@@ -41,6 +60,17 @@ const DEFAULT_HPP: HppSettings = {
   targetMarginPercent: 30,
   useCoopDiscount: false,
 };
+
+function ViewLoadingFallback() {
+  return (
+    <div
+      role="status"
+      className="bg-white rounded-3xl border border-[#DDD6C8] p-8 text-center text-base font-semibold text-[#525853]"
+    >
+      Memuat tampilan...
+    </div>
+  );
+}
 
 export default function App() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -66,6 +96,7 @@ export default function App() {
   });
 
   const isOnline = useOnlineStatus();
+  const { updateAvailable, applyUpdate } = useServiceWorkerUpdate();
   const { canNativeInstall, isInstalled, isIOS, triggerInstall } = usePWAInstall();
 
   // Hydrate IndexedDB on boot + probe /api/health silently (3s timeout) + handle Web Share Target
@@ -146,9 +177,6 @@ export default function App() {
   );
 
   const allRecipes = useMemo(() => {
-    const byId = new Map<string, Recipe>();
-    for (const r of CURATED_RECIPES) byId.set(r.id, r);
-    for (const r of customRecipes) byId.set(r.id, r);
     return [...customRecipes, ...CURATED_RECIPES.filter((r) => !customRecipes.some((c) => c.id === r.id))];
   }, [customRecipes]);
 
@@ -276,7 +304,11 @@ export default function App() {
         onChangeTab={setActiveTab}
         consumerGroup={settings.consumerGroup}
         onChangeConsumerGroup={(consumerGroup) => updateSettings({ consumerGroup })}
+        selectedProvinceId={settings.selectedProvinceId}
+        onChangeProvinceId={(selectedProvinceId) => updateSettings({ selectedProvinceId })}
         isOnline={isOnline}
+        swUpdateAvailable={updateAvailable}
+        onApplySwUpdate={applyUpdate}
         canInstallPwa={canNativeInstall}
         isPwaInstalled={isInstalled}
         isIOS={isIOS}
@@ -302,6 +334,7 @@ export default function App() {
             ingredients={allIngredients}
             ingredientMap={ingredientMap}
             consumerGroup={settings.consumerGroup}
+            selectedProvinceId={settings.selectedProvinceId}
             portions={settings.portions}
             onChangePortions={(portions) => updateSettings({ portions })}
             unitMode={settings.unitMode}
@@ -319,85 +352,103 @@ export default function App() {
         )}
 
         {activeTab === 'belanja' && (
-          <BelanjaView
-            uiMode={settings.uiMode}
-            activeRecipe={activeRecipe}
-            recipes={allRecipes}
-            portions={settings.portions}
-            consumerGroup={settings.consumerGroup}
-            unitMode={settings.unitMode}
-            onChangeUnitMode={(unitMode) => updateSettings({ unitMode })}
-            weightMode={settings.weightMode}
-            onChangeWeightMode={(weightMode) => updateSettings({ weightMode })}
-            ingredientMap={ingredientMap}
-            batchPlan={batchPlan}
-            onUpdateBatchPlan={handleUpdateBatchPlan}
-            priceOverrides={priceOverrides}
-            onUpdatePriceOverride={handleUpdatePriceOverride}
-            hppSettings={hppSettings}
-            onUpdateHppSettings={handleUpdateHpp}
-            checkedShopping={checkedShopping}
-            onToggleChecked={handleToggleCheckedShopping}
-            onClearChecked={handleClearCheckedShopping}
-          />
+          <Suspense fallback={<ViewLoadingFallback />}>
+            <BelanjaView
+              uiMode={settings.uiMode}
+              activeRecipe={activeRecipe}
+              recipes={allRecipes}
+              portions={settings.portions}
+              consumerGroup={settings.consumerGroup}
+              unitMode={settings.unitMode}
+              onChangeUnitMode={(unitMode) => updateSettings({ unitMode })}
+              weightMode={settings.weightMode}
+              onChangeWeightMode={(weightMode) => updateSettings({ weightMode })}
+              ingredientMap={ingredientMap}
+              batchPlan={batchPlan}
+              onUpdateBatchPlan={handleUpdateBatchPlan}
+              priceOverrides={priceOverrides}
+              onUpdatePriceOverride={handleUpdatePriceOverride}
+              hppSettings={hppSettings}
+              onUpdateHppSettings={handleUpdateHpp}
+              checkedShopping={checkedShopping}
+              onToggleChecked={handleToggleCheckedShopping}
+              onClearChecked={handleClearCheckedShopping}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'bahan' && (
-          <BahanView
-            uiMode={settings.uiMode}
-            ingredients={allIngredients}
-            usdaApiKey={settings.usdaApiKey}
-            onSaveCustomIngredient={handleSaveCustomIngredient}
-            onBulkImportIngredients={handleBulkImportIngredients}
-          />
+          <Suspense fallback={<ViewLoadingFallback />}>
+            <BahanView
+              uiMode={settings.uiMode}
+              ingredients={allIngredients}
+              usdaApiKey={settings.usdaApiKey}
+              onSaveCustomIngredient={handleSaveCustomIngredient}
+              onBulkImportIngredients={handleBulkImportIngredients}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'gizi' && (
-          <GiziView
-            uiMode={settings.uiMode}
-            activeRecipe={activeRecipe}
-            ingredientMap={ingredientMap}
-            consumerGroup={settings.consumerGroup}
-            onChangeConsumerGroup={(consumerGroup) => updateSettings({ consumerGroup })}
-            halalFilterEnabled={settings.halalFilterEnabled}
-          />
+          <Suspense fallback={<ViewLoadingFallback />}>
+            <GiziView
+              uiMode={settings.uiMode}
+              activeRecipe={activeRecipe}
+              ingredientMap={ingredientMap}
+              consumerGroup={settings.consumerGroup}
+              onChangeConsumerGroup={(consumerGroup) => updateSettings({ consumerGroup })}
+              halalFilterEnabled={settings.halalFilterEnabled}
+            />
+          </Suspense>
         )}
       </AppShell>
 
-      <RecipeImportModal
-        open={importModalOpen}
-        initialSharedUrl={sharedUrl}
-        initialSharedText={sharedText}
-        ingredients={allIngredients}
-        onClose={() => setImportModalOpen(false)}
-        onImportRecipe={(recipe) => {
-          handleSaveCustomRecipe(recipe);
-          updateSettings({ activeRecipeId: recipe.id, portions: recipe.defaultPortions });
-          setActiveTab('resep');
-        }}
-      />
+      {importModalOpen && (
+        <Suspense fallback={null}>
+          <RecipeImportModal
+            open={importModalOpen}
+            initialSharedUrl={sharedUrl}
+            initialSharedText={sharedText}
+            ingredients={allIngredients}
+            onClose={() => setImportModalOpen(false)}
+            onImportRecipe={(recipe) => {
+              handleSaveCustomRecipe(recipe);
+              updateSettings({ activeRecipeId: recipe.id, portions: recipe.defaultPortions });
+              setActiveTab('resep');
+            }}
+          />
+        </Suspense>
+      )}
 
-      <CookingModeModal
-        open={cookingModalOpen}
-        recipe={activeRecipe}
-        portions={settings.portions}
-        consumerGroup={settings.consumerGroup}
-        unitMode={settings.unitMode}
-        ingredientMap={ingredientMap}
-        onClose={() => setCookingModalOpen(false)}
-      />
+      {cookingModalOpen && (
+        <Suspense fallback={null}>
+          <CookingModeModal
+            open={cookingModalOpen}
+            recipe={activeRecipe}
+            portions={settings.portions}
+            consumerGroup={settings.consumerGroup}
+            unitMode={settings.unitMode}
+            ingredientMap={ingredientMap}
+            onClose={() => setCookingModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      <SettingsModal
-        open={settingsModalOpen}
-        settings={settings}
-        onUpdateSettings={updateSettings}
-        backendHealth={backendHealth}
-        ingredients={allIngredients}
-        recipes={allRecipes}
-        onExportBackup={handleExportBackup}
-        onImportBackup={handleImportBackup}
-        onClose={() => setSettingsModalOpen(false)}
-      />
+      {settingsModalOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal
+            open={settingsModalOpen}
+            settings={settings}
+            onUpdateSettings={updateSettings}
+            backendHealth={backendHealth}
+            ingredients={allIngredients}
+            recipes={allRecipes}
+            onExportBackup={handleExportBackup}
+            onImportBackup={handleImportBackup}
+            onClose={() => setSettingsModalOpen(false)}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

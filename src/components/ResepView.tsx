@@ -38,7 +38,10 @@ import {
 } from '../services/nutritionEngine';
 import { evaluateRecipeSafety } from '../services/safetyEngine';
 import { buildHealthierLocalRecipe, type HealthierReformulationResult } from '../services/healthierReformulator';
+import { evaluateRecipePphDiversity } from '../data/nbmPph2024';
 import { useVoiceSearch } from '../hooks/useAppCapabilities';
+import { RecipeCard } from './RecipeCard';
+import { NbmPphContextCard } from './PphDiversityBadge';
 
 interface ResepViewProps {
   uiMode: UiMode;
@@ -50,6 +53,7 @@ interface ResepViewProps {
   ingredients: Ingredient[];
   ingredientMap: Map<string, Ingredient>;
   consumerGroup: ConsumerGroupId;
+  selectedProvinceId: string;
   portions: number;
   onChangePortions: (n: number) => void;
   unitMode: UnitDisplayMode;
@@ -71,6 +75,7 @@ export const ResepView: React.FC<ResepViewProps> = ({
   ingredients,
   ingredientMap,
   consumerGroup,
+  selectedProvinceId,
   portions,
   onChangePortions,
   unitMode,
@@ -126,8 +131,13 @@ export const ResepView: React.FC<ResepViewProps> = ({
     [activeRecipe, ingredientMap, consumerGroup, halalFilterEnabled]
   );
 
+  const activePph = useMemo(
+    () => evaluateRecipePphDiversity(activeRecipe, ingredientMap, selectedProvinceId),
+    [activeRecipe, ingredientMap, selectedProvinceId]
+  );
+
   const handleGenerateHealthier = () => {
-    const res = buildHealthierLocalRecipe(activeRecipe, ingredientMap);
+    const res = buildHealthierLocalRecipe(activeRecipe, ingredientMap, selectedProvinceId);
     setHealthierPreview(res);
   };
 
@@ -308,38 +318,20 @@ export const ResepView: React.FC<ResepViewProps> = ({
                 const rNut = computeNutritionDetailed(r, ingredientMap, consumerGroup);
                 const kcal = Math.round(rNut.perPortion.energy ?? 0);
                 const prot = (rNut.perPortion.protein ?? 0).toFixed(1).replace('.', ',');
+                const rPph = evaluateRecipePphDiversity(r, ingredientMap, selectedProvinceId);
                 return (
-                  <button
+                  <RecipeCard
                     key={r.id}
-                    type="button"
-                    data-testid={`recipe-card-${r.id}`}
-                    onClick={() => {
-                      onSelectRecipe(r.id);
+                    recipe={r}
+                    selected={selected}
+                    kcal={kcal}
+                    proteinFormatted={prot}
+                    pphEvaluation={rPph}
+                    onSelect={(id) => {
+                      onSelectRecipe(id);
                       setHealthierPreview(null);
                     }}
-                    className={`w-full text-left p-4 rounded-2xl border transition cursor-pointer ${
-                      selected
-                        ? 'bg-[#E5F3EA] border-[#1E6B3B] ring-1 ring-[#1E6B3B]'
-                        : 'bg-white border-[#DDD6C8] hover:border-[#1E6B3B]/60'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-bold text-base sm:text-lg text-[#181C19] leading-snug">
-                        {r.name}
-                      </h3>
-                      {r.isCustom && (
-                        <span className="text-xs font-bold text-[#1E6B3B] shrink-0">Kustom</span>
-                      )}
-                    </div>
-                    <p className="text-sm text-[#525853] mt-1">
-                      {r.regionTag ? `${r.regionTag} · ` : ''}
-                      {COOKING_METHODS[r.cookingMethod]?.label} · {r.prepTimeMin + r.cookTimeMin} mnt
-                    </p>
-                    <div className="mt-2.5 pt-2.5 border-t border-[#DDD6C8]/70 flex items-center gap-4 text-sm font-mono font-semibold text-[#181C19] tabular-nums">
-                      <span>{kcal} kkal</span>
-                      <span className="text-[#1E6B3B]">Protein {prot} g</span>
-                    </div>
-                  </button>
+                  />
                 );
               })}
             </div>
@@ -513,7 +505,14 @@ export const ResepView: React.FC<ResepViewProps> = ({
                 <ul className="space-y-2 text-sm text-[#181C19]">
                   {healthierPreview.changes.map((c, i) => (
                     <li key={i} className="bg-white rounded-xl p-3 border border-[#DDD6C8]">
-                      <div className="font-bold text-[#1E6B3B]">{c.description}</div>
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="font-bold text-[#1E6B3B]">{c.description}</div>
+                        {c.nbmTag && (
+                          <span className="text-[11px] font-extrabold text-[#181C19] bg-[#EFEAE0] px-2 py-0.5 rounded-md">
+                            {c.nbmTag}
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[#525853] mt-0.5">{c.reason}</div>
                     </li>
                   ))}
@@ -583,6 +582,9 @@ export const ResepView: React.FC<ResepViewProps> = ({
                 })}
               </div>
             </div>
+
+            {/* Radar Pangan Lokal & PPH Diversity (NBM 2022–2024 Bapanas & BPS) */}
+            <NbmPphContextCard uiMode={uiMode} evaluation={activePph} />
 
             {/* Ingredients Section (Mode Mudah clear checklist / Mode UMKM editable formulation) */}
             <div className="space-y-3 pt-2 border-t border-[#DDD6C8]">

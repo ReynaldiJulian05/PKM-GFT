@@ -6,14 +6,26 @@ import { CONSUMER_PROFILES } from '../data/profiles.ts';
 import {
   buildCompositionAndAllergens,
   calculateHppMetrics,
+  computeCookedNutrientPer100g,
   computeGrossGramsFromBDD,
   computeNutritionDetailed,
+  computeVitaminARae,
   evaluateSodiumStatus,
   evaluateTrafficLightSimple,
   formatBPOMVal,
+  isValidTkpiCode,
+  normalizeTkpiCode,
   nullableNum,
   roundBPOM,
 } from './nutritionEngine.ts';
+import {
+  NBM_NATIONAL_2024,
+  PPH_GROUPS,
+  PROVINCE_PPH_2023,
+  evaluateRecipePphDiversity,
+  getProvincePph,
+  mapIngredientToPphGroup,
+} from '../data/nbmPph2024.ts';
 import {
   detectBlocklistMatch,
   evaluateRecipeSafety,
@@ -212,3 +224,117 @@ test('SSRF validator blocks private/local addresses and JSON-LD extractor parses
   assert.equal(extracted?.servings, 4);
   assert.equal(extracted?.ingredients.length, 3);
 });
+
+test('TKPI Kemenkes RI 3-digit & 4-digit codes, Vitamin A RAE formula, and cooked per-100g conversion', () => {
+  // 3-digit TKPI 2020 PDF codes
+  assert.equal(isValidTkpiCode('AP025'), true);
+  assert.equal(isValidTkpiCode('ER073'), true);
+  assert.equal(isValidTkpiCode('MP004'), true);
+  // 4-digit panganku.org portal codes
+  assert.equal(isValidTkpiCode('AP0272'), true);
+  assert.equal(isValidTkpiCode('CR0059'), true);
+  assert.equal(isValidTkpiCode('GP0053'), true);
+  assert.equal(isValidTkpiCode('FP0011'), true);
+  assert.equal(normalizeTkpiCode(' gp-0053 '), 'GP0053');
+  // Invalid formats
+  assert.equal(isValidTkpiCode('A123'), false);
+  assert.equal(isValidTkpiCode('AP12'), false);
+  assert.equal(isValidTkpiCode('AP12345'), false);
+
+  // Official TKPI Vitamin A (mcg RAE) = Retinol + (Beta-Karoten / 12) + (Karotenoid Provitamin A lain / 24)
+  assert.equal(
+    computeVitaminARae({ retinolMcg: 100, betaCaroteneMcg: 1200, otherProvitaminACarotenoidsMcg: 240 }),
+    210
+  );
+  // Derivation using totalCaroteneMcg when otherProvitaminACarotenoidsMcg is omitted
+  assert.equal(
+    computeVitaminARae({ retinolMcg: 0, betaCaroteneMcg: 600, totalCaroteneMcg: 840 }),
+    60
+  );
+  // Strictly preserves null when all sources are null/missing
+  assert.equal(computeVitaminARae({ retinolMcg: null, betaCaroteneMcg: null }), null);
+
+  // Official TKPI cooked per-100g conversion: Raw * (1 / Yield Factor) * Retention Factor
+  const cookedVitC = computeCookedNutrientPer100g(100, 0.8, 0.7);
+  assert.ok(cookedVitC !== null && Math.abs(cookedVitC - 87.5) < 0.001);
+  assert.equal(computeCookedNutrientPer100g(null, 0.85, 0.9), null);
+
+  // 4-digit QR0001 air kelapa muda typo guard in safetyEngine
+  const qr4 = validateIngredientRecord({
+    name: 'Air Kelapa Muda',
+    tkpiCode: 'QR0001',
+    bddPercent: 100,
+    nutrientsPer100g: { energy: 0.1, fat: 17 },
+  });
+  assert.equal(qr4.blocked, true);
+});
+
+test('9-group PPH mapping, B2SA recipe diversity badge, and NBM 2024 priority reformulator', () => {
+  const ingMap = new Map(CURATED_INGREDIENTS.map((i) => [i.id, i]));
+  assert.equal(Object.keys(PPH_GROUPS).length, 9);
+
+  // Verify exact sums of official 2024 PPH scores across 9 groups
+  const sumAvail = Object.values(PPH_GROUPS).reduce((acc, g) => acc + g.availability2024, 0);
+  const sumCons = Object.values(PPH_GROUPS).reduce((acc, g) => acc + g.consumption2024, 0);
+  assert.ok(Math.abs(sumAvail - NBM_NATIONAL_2024.pphAvailabilityScore) < 0.02);
+  assert.ok(Math.abs(sumCons - NBM_NATIONAL_2024.pphConsumptionScore) < 0.02);
+
+  // Verify category mapping across distinct PPH groups
+  const ubi = ingMap.get('ubi-jalar-oranye')!;
+  const ikan = ingMap.get('ikan-kembung') ?? CURATED_INGREDIENTS.find((i) => i.category === 'protein_hewani')!;
+  const tempe = ingMap.get('tempe-kedelai') ?? CURATED_INGREDIENTS.find((i) => i.id.includes('tempe'))!;
+  const kelor = ingMap.get('daun-kelor-segar')!;
+  const bayam = ingMap.get('bayam-segar')!;
+  assert.equal(mapIngredientToPphGroup(ubi), 'umbi_umbian');
+  assert.equal(mapIngredientToPphGroup(ikan), 'pangan_hewani');
+  assert.equal(mapIngredientToPphGroup(tempe), 'kacang_kacangan');
+  assert.equal(mapIngredientToPphGroup(kelor), 'sayur_buah');
+  assert.equal(mapIngredientToPphGroup(bayam), 'sayur_buah');
+
+  // Evaluate B2SA diversity on a multi-group recipe in NTT
+  const pphEval = evaluateRecipePphDiversity(CURATED_RECIPES[0], ingMap, 'nusa_tenggara_timur');
+  assert.equal(pphEval.province.id, 'nusa_tenggara_timur');
+  assert.ok(pphEval.scoredGroups.length >= 2);
+  assert.ok(pphEval.parentFriendlySummary.includes('Nusa Tenggara Timur'));
+
+  // NBM 2024 reformulator should prioritize local animal protein, tuber substitution, and local legumes
+  const wheatOnlyRecipe = {
+    ...CURATED_RECIPES[0],
+    ingredients: [
+      { id: 'tepung-terigu-sedang-sni', gramsPerPortion: 60 },
+      { id: 'garam-beryodium', gramsPerPortion: 1.5 },
+    ],
+  };
+  const { changes } = buildHealthierLocalRecipe(wheatOnlyRecipe, ingMap, 'nusa_tenggara_timur');
+  assert.ok(changes.some((c) => c.nbmTag?.includes('Hewani')), 'Should recommend local animal protein');
+  assert.ok(changes.some((c) => c.nbmTag?.includes('Umbi')), 'Should substitute wheat flour with local tuber');
+  assert.ok(changes.some((c) => c.nbmTag?.includes('Kacang')), 'Should add local legume');
+});
+
+test('NBM 2022–2024 34-province PPH lookup matches official Bapanas & BPS figures', () => {
+  assert.equal(PROVINCE_PPH_2023.length, 34);
+  assert.equal(NBM_NATIONAL_2024.energyAvailabilityKcal, 2847);
+  assert.equal(NBM_NATIONAL_2024.proteinAvailabilityG, 74.61);
+  assert.equal(NBM_NATIONAL_2024.proteinAnimalG, 23.39);
+  assert.equal(NBM_NATIONAL_2024.pphAvailabilityScore, 95.06);
+  assert.equal(NBM_NATIONAL_2024.pphConsumptionScore, 93.5);
+
+  const banten = getProvincePph('banten');
+  assert.equal(banten.name, 'Banten');
+  assert.equal(banten.pphScore2023, 92.99);
+
+  const ntt = getProvincePph('nusa_tenggara_timur');
+  assert.equal(ntt.name, 'Nusa Tenggara Timur');
+  assert.equal(ntt.pphScore2023, 73.7);
+  assert.equal(ntt.tier, 'perlu_penguatan');
+
+  const kalsel = getProvincePph('kalimantan_selatan');
+  assert.equal(kalsel.pphScore2023, 70.7);
+
+  const kaltim = getProvincePph('kalimantan_timur');
+  assert.equal(kaltim.pphScore2023, 98.11);
+
+  const fallback = getProvincePph('unknown_id');
+  assert.equal(fallback.id, 'nasional');
+});
+

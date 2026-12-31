@@ -78,6 +78,7 @@ async function startServer() {
     res.json({
       ok: true,
       service: 'nutri-lokal-cf-pages',
+      version: '4.1',
       recipeOfficialProxyConfigured: true,
       geminiConfigured: Boolean(getGeminiClient()),
       timestamp: new Date().toISOString(),
@@ -167,8 +168,30 @@ async function startServer() {
     void handleRecipeFetch(req.body?.url, res);
   });
 
-  // 3. Gemini Search Grounding: Search Indonesian recipes online
-  app.post('/api/gemini/search-recipes', async (req, res) => {
+  // 3. Unified /api/gemini endpoint (100% identical contract to Cloudflare Pages functions/api/gemini.js)
+  app.post('/api/gemini', async (req, res) => {
+    const action = String(req.body?.action || '').trim();
+    if (action === 'search-recipes') {
+      req.url = '/api/gemini/search-recipes';
+      return void handleGeminiSearchRecipes(req, res);
+    }
+    if (action === 'extract-url') {
+      return void handleGeminiExtractUrl(req, res);
+    }
+    if (action === 'ocr-recipe') {
+      return void handleGeminiOcrRecipe(req, res);
+    }
+    if (action === 'ocr-label') {
+      return void handleGeminiOcrLabel(req, res);
+    }
+    res.status(400).json({
+      ok: false,
+      error: 'Aksi AI tidak dikenali. Gunakan search-recipes, extract-url, ocr-recipe, atau ocr-label.',
+    });
+  });
+
+  // 3a. Gemini Search Grounding: Search Indonesian recipes online
+  const handleGeminiSearchRecipes = async (req: express.Request, res: express.Response) => {
     const ai = getGeminiClient();
     if (!ai) {
       res.status(503).json({
@@ -207,10 +230,11 @@ async function startServer() {
         error: 'Gagal mencari resep daring saat ini. Coba kata kunci lain atau tempel teks/foto resep.',
       });
     }
-  });
+  };
+  app.post('/api/gemini/search-recipes', (req, res) => void handleGeminiSearchRecipes(req, res));
 
   // 4. Gemini Fallback for Blocked URLs (e.g. Cookpad) using Search Grounding
-  app.post('/api/gemini/extract-url', async (req, res) => {
+  const handleGeminiExtractUrl = async (req: express.Request, res: express.Response) => {
     const ai = getGeminiClient();
     if (!ai) {
       res.status(503).json({
@@ -245,10 +269,11 @@ async function startServer() {
         error: 'Tidak dapat mengekstrak resep dari tautan ini secara otomatis. Silakan unggah screenshot atau foto resep.',
       });
     }
-  });
+  };
+  app.post('/api/gemini/extract-url', (req, res) => void handleGeminiExtractUrl(req, res));
 
   // 5. Gemini Vision OCR: Photo of Recipe Book / Screenshot
-  app.post('/api/gemini/ocr-recipe', async (req, res) => {
+  const handleGeminiOcrRecipe = async (req: express.Request, res: express.Response) => {
     const ai = getGeminiClient();
     if (!ai) {
       res.status(503).json({
@@ -285,10 +310,11 @@ async function startServer() {
         error: 'Gagal membaca teks resep dari foto. Pastikan tulisan terlihat jelas dan terang.',
       });
     }
-  });
+  };
+  app.post('/api/gemini/ocr-recipe', (req, res) => void handleGeminiOcrRecipe(req, res));
 
   // 6. Gemini Vision OCR: Photo of Packaged Food Nutrition Label & BPOM Number
-  app.post('/api/gemini/ocr-label', async (req, res) => {
+  const handleGeminiOcrLabel = async (req: express.Request, res: express.Response) => {
     const ai = getGeminiClient();
     if (!ai) {
       res.status(503).json({
@@ -325,7 +351,8 @@ async function startServer() {
         error: 'Gagal membaca label gizi kemasan. Coba foto ulang lebih dekat dengan pencahayaan merata.',
       });
     }
-  });
+  };
+  app.post('/api/gemini/ocr-label', (req, res) => void handleGeminiOcrLabel(req, res));
 
   // 7. Serve Frontend (Vite middleware in dev, dist static in prod)
   if (!IS_PROD) {
@@ -349,7 +376,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Nutri-Lokal v4.0 running on http://localhost:${PORT}`);
+    console.log(`Nutri-Lokal v4.1 running on http://localhost:${PORT}`);
   });
 }
 

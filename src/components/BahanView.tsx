@@ -6,6 +6,7 @@ import {
   Camera,
   ExternalLink,
   Upload,
+  Download,
   CheckCircle2,
   AlertTriangle,
   Loader2,
@@ -27,8 +28,14 @@ import {
   searchUsdaFdc,
 } from '../services/externalApis';
 import { validateIngredientRecord } from '../services/safetyEngine';
-import { formatBPOMVal, nullableNum } from '../services/nutritionEngine';
+import {
+  computeVitaminARae,
+  formatBPOMVal,
+  normalizeTkpiCode,
+  nullableNum,
+} from '../services/nutritionEngine';
 import { useVoiceSearch } from '../hooks/useAppCapabilities';
+import { IngredientDetailDrawer } from './IngredientDetailDrawer';
 
 interface BahanViewProps {
   uiMode: UiMode;
@@ -87,13 +94,16 @@ export const BahanView: React.FC<BahanViewProps> = ({
 
   const filteredTkpi = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const qCompact = q.replace(/[\s-]+/g, '');
     const list = ingredients.filter((ing) => {
       if (category !== 'all' && ing.category !== category) return false;
       if (!q) return true;
+      const codeCompact = (ing.tkpiCode || '').toLowerCase().replace(/[\s-]+/g, '');
       return (
         ing.name.toLowerCase().includes(q) ||
         ing.aliases.some((a) => a.toLowerCase().includes(q)) ||
-        (ing.tkpiCode || '').toLowerCase().includes(q) ||
+        (codeCompact && codeCompact.includes(qCompact)) ||
+        (ing.tkpiOldCode || '').toLowerCase().includes(qCompact) ||
         (ing.bpom?.regNumber || '').toLowerCase().includes(q) ||
         ing.latinName.toLowerCase().includes(q)
       );
@@ -280,19 +290,29 @@ export const BahanView: React.FC<BahanViewProps> = ({
           const name = String(row.name || row.nama || '').trim();
           if (!name) continue;
           const bdd = Number(row.bddPercent ?? row.bdd ?? 100);
+          const tkpiCode = normalizeTkpiCode(String(row.tkpiCode ?? row.kode ?? ''));
+          const retinolMcg = nullableNum(row.retinolMcg ?? row.retinol);
+          const betaCaroteneMcg = nullableNum(row.betaCaroteneMcg ?? row.beta_karoten ?? row.bkar);
+          const totalCaroteneMcg = nullableNum(row.totalCaroteneMcg ?? row.karoten_total);
+          const vitADirect = nullableNum(row.vitA ?? row.vit_a);
+          const vitA =
+            vitADirect !== null
+              ? vitADirect
+              : computeVitaminARae({ retinolMcg, betaCaroteneMcg, totalCaroteneMcg });
+
           const candidate: Ingredient = {
             id: String(row.id || `tkpi-imp-${Date.now().toString(36)}-${accepted.length}`),
             name,
             aliases: Array.isArray(row.aliases) ? (row.aliases as string[]) : [],
-            tkpiCode: row.tkpiCode ? String(row.tkpiCode) : null,
-            tkpiOldCode: null,
-            tkpiGroup: null,
+            tkpiCode,
+            tkpiOldCode: row.tkpiOldCode ? String(row.tkpiOldCode) : null,
+            tkpiGroup: row.tkpiGroup ? String(row.tkpiGroup) : null,
             latinName: String(row.latinName || ''),
             englishName: String(row.englishName || name),
-            tkpiSource: 'Impor Dataset TKPI 2020',
+            tkpiSource: 'Impor Dataset TKPI Kemenkes RI (panganku.org / TKPI 2020)',
             valueType: 'analytical',
             bddPercent: Number.isFinite(bdd) ? bdd : 100,
-            fiberTypeNote: 'Dataset impor TKPI 2020.',
+            fiberTypeNote: 'Dataset impor TKPI Kemenkes RI.',
             ralatNote: '',
             halalStatus: 'halal_natural',
             category: String(row.category || 'serealia_umbi'),
@@ -311,15 +331,15 @@ export const BahanView: React.FC<BahanViewProps> = ({
             iconType: 'tkpi',
             sourceTier: 1,
             sourceType: 'tkpi',
-            sourceLabel: 'Tier 1 • TKPI Impor',
-            sourceUrl: 'https://www.panganku.org',
+            sourceLabel: 'Tier 1 • TKPI Kemenkes RI',
+            sourceUrl: 'https://www.panganku.org/id-ID/semua_nutrisi',
             verifiedAt: new Date().toISOString().slice(0, 10),
             bpom: {
               type: 'PO',
               regNumber: null,
               regCategory: null,
               productNameOfficial: name,
-              brand: 'TKPI Impor',
+              brand: 'TKPI Kemenkes RI',
               packaging: null,
               registrant: null,
               registrantLocation: null,
@@ -333,6 +353,8 @@ export const BahanView: React.FC<BahanViewProps> = ({
             },
             nutrientValueTypes: {},
             nutrientsPer100g: {
+              water: nullableNum(row.water ?? row.air),
+              ash: nullableNum(row.ash ?? row.abu),
               energy: nullableNum(row.energy ?? row.energi),
               protein: nullableNum(row.protein),
               fat: nullableNum(row.fat ?? row.lemak),
@@ -342,6 +364,11 @@ export const BahanView: React.FC<BahanViewProps> = ({
               calcium: nullableNum(row.calcium ?? row.kalsium),
               iron: nullableNum(row.iron ?? row.besi),
               zinc: nullableNum(row.zinc ?? row.seng),
+              retinolMcg,
+              betaCaroteneMcg,
+              totalCaroteneMcg,
+              vitA,
+              vitC: nullableNum(row.vitC ?? row.vit_c),
             },
             isCustom: true,
           };
@@ -360,6 +387,22 @@ export const BahanView: React.FC<BahanViewProps> = ({
       }
     };
     reader.readAsText(file);
+  };
+
+  const handleDownloadTkpiTemplate = () => {
+    const csv = [
+      'tkpiCode,name,category,bddPercent,water,energy,protein,fat,carbs,fiber,sodium,calcium,iron,zinc,retinolMcg,betaCaroteneMcg,vitC',
+      'AP0272,"Beras Merah Pecah Kulit (contoh 4-digit panganku.org)",serealia_umbi,100,12.1,352,7.3,0.9,76.2,0.8,10,15,4.2,1.9,t.d.,t.d.,0',
+      'GP0053,"Ikan Kembung Segar (contoh 4-digit panganku.org)",protein_hewani,80,71.4,125,21.3,3.4,2.2,0,214,136,0.8,1.1,30,t.d.,0',
+      'ER073,"Daun Kelor Segar (contoh 3-digit TKPI 2020)",sayur_buah,65,75.5,92,5.1,1.6,14.3,8.2,14,1077,6.0,0.6,0,3266,22',
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'template-impor-tkpi-panganku.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleSearchExternal = async (provider: 'usda' | 'off') => {
@@ -452,11 +495,21 @@ export const BahanView: React.FC<BahanViewProps> = ({
             </div>
 
             {!isMudah && (
-              <label className="min-h-[52px] px-4 rounded-xl bg-[#EFEAE0] hover:bg-[#E4DCCE] text-[#181C19] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer shrink-0">
-                <Upload className="w-4 h-4 text-[#1E6B3B]" />
-                <span>Impor Massal TKPI CSV/JSON</span>
-                <input type="file" accept=".csv,.json" onChange={handleBulkDatasetUpload} className="sr-only" />
-              </label>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleDownloadTkpiTemplate}
+                  className="min-h-[52px] px-3.5 rounded-xl bg-white border border-[#DDD6C8] hover:bg-[#F7F4EE] text-[#181C19] font-bold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-4 h-4 text-[#1E6B3B]" />
+                  <span>Template CSV TKPI</span>
+                </button>
+                <label className="min-h-[52px] px-4 rounded-xl bg-[#EFEAE0] hover:bg-[#E4DCCE] text-[#181C19] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer">
+                  <Upload className="w-4 h-4 text-[#1E6B3B]" />
+                  <span>Impor Massal TKPI CSV/JSON</span>
+                  <input type="file" accept=".csv,.json" onChange={handleBulkDatasetUpload} className="sr-only" />
+                </label>
+              </div>
             )}
           </div>
 
@@ -583,45 +636,11 @@ export const BahanView: React.FC<BahanViewProps> = ({
             </div>
           )}
 
-          {/* Selected Ingredient Detail Card */}
-          {selectedIng && (
-            <div className="p-5 rounded-2xl bg-[#F7F4EE] border border-[#1E6B3B]/40 space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div className="text-xs font-bold text-[#1E6B3B]">{SOURCE_TIERS[selectedIng.sourceTier]?.label}</div>
-                  <h3 className="font-serif text-xl font-bold text-[#181C19]">{selectedIng.name}</h3>
-                  <p className="text-xs text-[#525853]">
-                    {selectedIng.latinName && `${selectedIng.latinName} · `}
-                    BDD {selectedIng.bddPercent}% · {selectedIng.tkpiCode ? `TKPI ${selectedIng.tkpiCode}` : selectedIng.tkpiSource}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedIng(null)}
-                  className="min-h-[40px] px-3 rounded-lg bg-white border border-[#DDD6C8] text-sm font-bold cursor-pointer"
-                >
-                  Tutup
-                </button>
-              </div>
-              {selectedIng.ralatNote && (
-                <div className="p-3 rounded-xl bg-[#FEF3C7] text-[#78350F] text-xs font-semibold">
-                  Catatan TKPI / Ralat: {selectedIng.ralatNote}
-                </div>
-              )}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono tabular-nums">
-                {(['energy', 'protein', 'fat', 'carbs', 'fiber', 'sugar', 'sodium', 'calcium', 'iron', 'zinc', 'vitA', 'vitC'] as const).map(
-                  (k) => (
-                    <div key={k} className="bg-white rounded-xl p-2.5 border border-[#DDD6C8]">
-                      <div className="text-[#525853] font-sans font-semibold">{k}</div>
-                      <div className="text-sm font-bold text-[#181C19] mt-0.5">
-                        {formatBPOMVal(selectedIng.nutrientsPer100g[k] ?? null, k)}
-                      </div>
-                    </div>
-                  )
-                )}
-              </div>
-            </div>
-          )}
+          {/* Selected Ingredient Detail Drawer */}
+          <IngredientDetailDrawer
+            ingredient={selectedIng}
+            onClose={() => setSelectedIng(null)}
+          />
         </section>
       )}
 

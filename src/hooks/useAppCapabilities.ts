@@ -72,6 +72,53 @@ export function useOnlineStatus(): boolean {
   return isOnline;
 }
 
+export function useServiceWorkerUpdate() {
+  const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    const handleSwUpdateReady = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ worker?: ServiceWorker }>).detail;
+      if (detail?.worker) {
+        setWaitingWorker(detail.worker);
+        setUpdateAvailable(true);
+      }
+    };
+
+    const handleControllerChange = () => {
+      window.location.reload();
+    };
+
+    window.addEventListener('nutrilokal-sw-update', handleSwUpdateReady);
+    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+
+    // Check if there is already a waiting service worker on mount
+    navigator.serviceWorker.getRegistration().then((reg) => {
+      if (reg?.waiting) {
+        setWaitingWorker(reg.waiting);
+        setUpdateAvailable(true);
+      }
+    }).catch(() => undefined);
+
+    return () => {
+      window.removeEventListener('nutrilokal-sw-update', handleSwUpdateReady);
+      navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+    };
+  }, []);
+
+  const applyUpdate = useCallback(() => {
+    if (waitingWorker) {
+      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    } else {
+      window.location.reload();
+    }
+  }, [waitingWorker]);
+
+  return { updateAvailable, applyUpdate };
+}
+
 interface SpeechRecognitionInstance {
   lang: string;
   interimResults: boolean;

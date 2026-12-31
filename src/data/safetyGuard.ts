@@ -8,9 +8,9 @@ export const LEGAL_HEALTH_DISCLAIMER =
 export const SOURCE_TIERS = {
   1: {
     tier: 1 as const,
-    short: 'Tier 1 • Resmi RI (TKPI 2020)',
-    label: 'Tier 1 — Resmi Pemerintah & TKPI 2020 Kemenkes RI',
-    desc: 'TKPI 2020 Kemenkes RI (panganku.org), CekBPOM RI, PerBPOM, Permenkes RI, SNI fortifikasi.',
+    short: 'Tier 1 • TKPI Kemenkes RI',
+    label: 'Tier 1 • TKPI Kemenkes RI (panganku.org & TKPI 2020)',
+    desc: 'TKPI Kemenkes RI (panganku.org & buku TKPI 2020), CekBPOM RI, PerBPOM, Permenkes RI, SNI fortifikasi.',
   },
   2: {
     tier: 2 as const,

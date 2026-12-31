@@ -57,10 +57,10 @@ export async function fetchRecipeFromUrlWithFallback(url: string): Promise<UrlFe
     // Automatic fallback to Gemini Search Grounding when blocked or missing JSON-LD
     if (data.blocked || data.fallbackRecommended === 'gemini_search_or_screenshot') {
       try {
-        const gRes = await fetch('/api/gemini/extract-url', {
+        const gRes = await fetch('/api/gemini', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url }),
+          body: JSON.stringify({ action: 'extract-url', url }),
         });
         const gData = (await gRes.json()) as {
           ok?: boolean;
@@ -119,10 +119,10 @@ export async function searchOnlineRecipesGemini(query: string): Promise<{
   error?: string;
 }> {
   try {
-    const res = await fetch('/api/gemini/search-recipes', {
+    const res = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query }),
+      body: JSON.stringify({ action: 'search-recipes', query }),
     });
     const data = (await res.json()) as {
       ok?: boolean;
@@ -150,10 +150,10 @@ export async function ocrRecipeFromImage(
   error?: string;
 }> {
   try {
-    const res = await fetch('/api/gemini/ocr-recipe', {
+    const res = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageBase64, mimeType }),
+      body: JSON.stringify({ action: 'ocr-recipe', imageBase64, mimeType }),
     });
     return (await res.json()) as {
       ok: boolean;
@@ -179,10 +179,10 @@ export async function ocrPackagedLabelFromImage(
   mimeType: string
 ): Promise<{ ok: boolean; labelData?: OcrLabelPayload; error?: string }> {
   try {
-    const res = await fetch('/api/gemini/ocr-label', {
+    const res = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageBase64, mimeType }),
+      body: JSON.stringify({ action: 'ocr-label', imageBase64, mimeType }),
     });
     return (await res.json()) as { ok: boolean; labelData?: OcrLabelPayload; error?: string };
   } catch {
