@@ -47,6 +47,29 @@ interface BahanViewProps {
 
 type TierTab = 'tkpi' | 'bpom_ocr' | 'usda' | 'off';
 
+const ALLERGEN_DETECTION_RULES: Array<{ label: string; regex: RegExp }> = [
+  { label: 'Gluten / Gandum', regex: /\b(gandum|terigu|gluten|barley|gandum utuh|oat|malt|mi |mie |pasta|roti)\b/i },
+  { label: 'Susu', regex: /\b(susu|whey|kasein|laktosa|keju|mentega|butter|krim|cream|yogurt|kental manis|skim)\b/i },
+  { label: 'Telur', regex: /\b(telur|egg|ovalbumin|mayones|mayonnaise)\b/i },
+  { label: 'Ikan', regex: /\b(ikan|teri|tuna|tongkol|cakalang|salmon|patin|lele|kembung|bandeng|sarden|bonito|kecap ikan)\b/i },
+  { label: 'Krustasea / Udang', regex: /\b(udang|ebi|kepiting|rajungan|lobster|terasi|petis udang)\b/i },
+  { label: 'Moluska / Kerang', regex: /\b(kerang|cumi|sotong|gurita|tiram|saus tiram)\b/i },
+  { label: 'Kedelai', regex: /\b(kedelai|kedele|tempe|tahu|kecap|tauco|lesitin kedelai|soy|soya|edamame|miso)\b/i },
+  { label: 'Kacang Tanah', regex: /\b(kacang tanah|peanut|selai kacang|bumbu pecel)\b/i },
+  { label: 'Kacang Pohon', regex: /\b(kemiri|almond|mede|mente|kenari|hazelnut|pistachio|walnut|kacang pohon)\b/i },
+  { label: 'Wijen', regex: /\b(wijen|sesame|tahini|minyak wijen)\b/i },
+  { label: 'Sulfit', regex: /\b(sulfit|sulfite|natrium metabisulfit|belirang dioksida|e22[0-8])\b/i },
+];
+
+function detectAllergensFromText(text: string): string[] {
+  if (!text.trim()) return [];
+  const found: string[] = [];
+  for (const rule of ALLERGEN_DETECTION_RULES) {
+    if (rule.regex.test(text)) found.push(rule.label);
+  }
+  return found;
+}
+
 export const BahanView: React.FC<BahanViewProps> = ({
   uiMode,
   ingredients,
@@ -68,6 +91,7 @@ export const BahanView: React.FC<BahanViewProps> = ({
   const [labelErr, setLabelErr] = useState('');
   const [draftName, setDraftName] = useState('');
   const [draftBrand, setDraftBrand] = useState('');
+  const [draftCategory, setDraftCategory] = useState('bumbu_tambahan');
   const [draftRegNum, setDraftRegNum] = useState('');
   const [draftValidUntil, setDraftValidUntil] = useState('');
   const [draftServingG, setDraftServingG] = useState('100');
@@ -75,7 +99,9 @@ export const BahanView: React.FC<BahanViewProps> = ({
   const [draftEnergy, setDraftEnergy] = useState('');
   const [draftProtein, setDraftProtein] = useState('');
   const [draftFat, setDraftFat] = useState('');
+  const [draftSatFat, setDraftSatFat] = useState('');
   const [draftCarbs, setDraftCarbs] = useState('');
+  const [draftFiber, setDraftFiber] = useState('');
   const [draftSugar, setDraftSugar] = useState('');
   const [draftSodium, setDraftSodium] = useState('');
 
@@ -138,10 +164,12 @@ export const BahanView: React.FC<BahanViewProps> = ({
         setDraftEnergy(n.energy !== null && n.energy !== undefined ? String(n.energy) : '');
         setDraftProtein(n.protein !== null && n.protein !== undefined ? String(n.protein) : '');
         setDraftFat(n.fat !== null && n.fat !== undefined ? String(n.fat) : '');
+        setDraftSatFat(n.satFat !== null && n.satFat !== undefined ? String(n.satFat) : '');
         setDraftCarbs(n.carbs !== null && n.carbs !== undefined ? String(n.carbs) : '');
+        setDraftFiber(n.fiber !== null && n.fiber !== undefined ? String(n.fiber) : '');
         setDraftSugar(n.sugar !== null && n.sugar !== undefined ? String(n.sugar) : '');
         setDraftSodium(n.sodium !== null && n.sodium !== undefined ? String(n.sodium) : '');
-        setLabelMsg('Foto label kemasan berhasil dibaca! Periksa angka lalu klik Simpan ke Bank Bahan.');
+        setLabelMsg('Foto label kemasan berhasil dibaca! Periksa angka, kategori, dan alergen lalu klik Simpan.');
       } else {
         setLabelErr(res.error || 'Gagal membaca foto label. Silakan isi manual atau gunakan Tempel Pintar CekBPOM.');
       }
@@ -179,11 +207,14 @@ export const BahanView: React.FC<BahanViewProps> = ({
       energy: to100(draftEnergy),
       protein: to100(draftProtein),
       fat: to100(draftFat),
+      satFat: to100(draftSatFat),
       carbs: to100(draftCarbs),
+      fiber: to100(draftFiber),
       sugar: to100(draftSugar),
       sodium: to100(draftSodium),
     };
 
+    const detectedAllergens = detectAllergensFromText(`${cleanName} ${draftComp}`);
     const bpomParsed = parseBpomQuery(draftRegNum);
     const candidate: Ingredient = {
       id: `bpom-${Date.now().toString(36)}`,
@@ -200,11 +231,11 @@ export const BahanView: React.FC<BahanViewProps> = ({
       fiberTypeNote: 'Mengacu label fisik kemasan.',
       ralatNote: '',
       halalStatus: 'check_halal_cert',
-      category: 'bumbu_tambahan',
+      category: draftCategory || 'bumbu_tambahan',
       group: 'utama',
       isPackaged: true,
-      composition: draftComp || cleanName,
-      allergens: [],
+      composition: draftComp.trim() || cleanName,
+      allergens: detectedAllergens,
       urtRatio: 15,
       urtUnit: 'sdm',
       isLiquid: false,
@@ -231,7 +262,7 @@ export const BahanView: React.FC<BahanViewProps> = ({
         issuedDate: null,
         validUntil: draftValidUntil || null,
         issuedBy: 'BPOM RI',
-        rawComposition: draftComp || null,
+        rawComposition: draftComp.trim() || null,
         searchUrl: buildCekBpomUrl(draftRegNum || cleanName),
         verifiedAt: new Date().toISOString().slice(0, 10),
         verificationMethod: 'label_ocr_or_smart_paste',
@@ -240,7 +271,9 @@ export const BahanView: React.FC<BahanViewProps> = ({
         energy: nutrientsPer100g.energy !== null ? 'label_tier2' : undefined,
         protein: nutrientsPer100g.protein !== null ? 'label_tier2' : undefined,
         fat: nutrientsPer100g.fat !== null ? 'label_tier2' : undefined,
+        satFat: nutrientsPer100g.satFat !== null ? 'label_tier2' : undefined,
         carbs: nutrientsPer100g.carbs !== null ? 'label_tier2' : undefined,
+        fiber: nutrientsPer100g.fiber !== null ? 'label_tier2' : undefined,
         sugar: nutrientsPer100g.sugar !== null ? 'label_tier2' : undefined,
         sodium: nutrientsPer100g.sodium !== null ? 'label_tier2' : undefined,
       },
@@ -256,8 +289,15 @@ export const BahanView: React.FC<BahanViewProps> = ({
 
     onSaveCustomIngredient(candidate);
     setLabelErr('');
-    setLabelMsg(`"${candidate.name}" berhasil disimpan ke Bank Bahan (IndexedDB)!`);
+    setLabelMsg(
+      `"${candidate.name}" berhasil disimpan ke Bank Bahan (IndexedDB)!${
+        detectedAllergens.length > 0 ? ` Alergen terdeteksi: ${detectedAllergens.join(', ')}.` : ''
+      }`
+    );
     setDraftName('');
+    setDraftComp('');
+    setDraftSatFat('');
+    setDraftFiber('');
     setDraftRegNum('');
   };
 
@@ -787,9 +827,48 @@ export const BahanView: React.FC<BahanViewProps> = ({
                   </div>
                 )}
               </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="tier2-category-select" className="text-xs font-bold text-[#525853] block mb-1">
+                  Kategori Bahan
+                </label>
+                <select
+                  id="tier2-category-select"
+                  data-testid="tier2-category-select"
+                  value={draftCategory}
+                  onChange={(e) => setDraftCategory(e.target.value)}
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] font-semibold text-[#181C19]"
+                >
+                  {INGREDIENT_CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="tier2-comp-input" className="text-xs font-bold text-[#525853] block mb-1">
+                  Komposisi Kemasan (Otomatis Deteksi 11 Alergen BPOM)
+                </label>
+                <textarea
+                  id="tier2-comp-input"
+                  rows={2}
+                  value={draftComp}
+                  onChange={(e) => setDraftComp(e.target.value)}
+                  placeholder="Mis. Kedelai, gula merah, air, garam, tepung terigu..."
+                  className="w-full p-2.5 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] text-sm"
+                />
+                {(() => {
+                  const previewAllergens = detectAllergensFromText(`${draftName} ${draftComp}`);
+                  return previewAllergens.length > 0 ? (
+                    <div className="text-xs font-bold text-[#991B1B] mt-1">
+                      Alergen terdeteksi otomatis: {previewAllergens.join(', ')}
+                    </div>
+                  ) : null;
+                })()}
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-sm">
               <div>
                 <label className="text-xs font-bold text-[#525853] block mb-1">Takaran Saji (g)</label>
                 <input type="number" value={draftServingG} onChange={(e) => setDraftServingG(e.target.value)} className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] font-mono" />
@@ -803,18 +882,40 @@ export const BahanView: React.FC<BahanViewProps> = ({
                 <input type="text" value={draftProtein} onChange={(e) => setDraftProtein(e.target.value)} placeholder="t.d." className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] font-mono" />
               </div>
               <div>
-                <label className="text-xs font-bold text-[#525853] block mb-1">Lemak (g)</label>
+                <label className="text-xs font-bold text-[#525853] block mb-1">Lemak Total (g)</label>
                 <input type="text" value={draftFat} onChange={(e) => setDraftFat(e.target.value)} placeholder="t.d." className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] font-mono" />
               </div>
               <div>
-                <label className="text-xs font-bold text-[#525853] block mb-1">Karbo (g)</label>
+                <label className="text-xs font-bold text-[#525853] block mb-1">Lemak Jenuh (g)</label>
+                <input
+                  type="text"
+                  data-testid="tier2-satfat-input"
+                  value={draftSatFat}
+                  onChange={(e) => setDraftSatFat(e.target.value)}
+                  placeholder="t.d."
+                  className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-[#525853] block mb-1">Karbohidrat (g)</label>
                 <input type="text" value={draftCarbs} onChange={(e) => setDraftCarbs(e.target.value)} placeholder="t.d." className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] font-mono" />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-[#525853] block mb-1">Serat Pangan (g)</label>
+                <input
+                  type="text"
+                  data-testid="tier2-fiber-input"
+                  value={draftFiber}
+                  onChange={(e) => setDraftFiber(e.target.value)}
+                  placeholder="t.d."
+                  className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] font-mono"
+                />
               </div>
               <div>
                 <label className="text-xs font-bold text-[#525853] block mb-1">Gula (g)</label>
                 <input type="text" value={draftSugar} onChange={(e) => setDraftSugar(e.target.value)} placeholder="t.d." className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] font-mono" />
               </div>
-              <div className="sm:col-span-2">
+              <div>
                 <label className="text-xs font-bold text-[#525853] block mb-1">Natrium / Garam (mg)</label>
                 <input type="text" value={draftSodium} onChange={(e) => setDraftSodium(e.target.value)} placeholder="t.d." className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] font-mono" />
               </div>

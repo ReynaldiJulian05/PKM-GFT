@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Search,
   Mic,
@@ -92,6 +92,7 @@ export const ResepView: React.FC<ResepViewProps> = ({
   const [addingIngId, setAddingIngId] = useState('');
   const [addingGrams, setAddingGrams] = useState('20');
   const [batchFeedback, setBatchFeedback] = useState('');
+  const detailSectionRef = useRef<HTMLElement | null>(null);
 
   const { isListening, supported: voiceSupported, toggleListening } = useVoiceSearch((transcript) => {
     setSearchQuery(transcript);
@@ -330,6 +331,11 @@ export const ResepView: React.FC<ResepViewProps> = ({
                     onSelect={(id) => {
                       onSelectRecipe(id);
                       setHealthierPreview(null);
+                      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                        window.requestAnimationFrame(() => {
+                          detailSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        });
+                      }
                     }}
                   />
                 );
@@ -340,8 +346,9 @@ export const ResepView: React.FC<ResepViewProps> = ({
 
         {/* Right: Active Recipe Workspace */}
         <section
+          ref={detailSectionRef}
           aria-label="Detail resep terpilih"
-          className="lg:col-span-7 space-y-5"
+          className="lg:col-span-7 space-y-5 scroll-mt-24"
         >
           <div className="bg-white rounded-3xl border border-[#DDD6C8] p-5 sm:p-6 space-y-5">
             {/* Header & Quick Meta */}

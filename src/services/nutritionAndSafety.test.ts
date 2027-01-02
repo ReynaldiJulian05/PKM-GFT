@@ -41,6 +41,19 @@ import {
   parseRawRecipeText,
 } from './unitParser.ts';
 import { buildHealthierLocalRecipe } from './healthierReformulator.ts';
+import {
+  MICRONUTRIENT_LABEL_NAMES,
+  buildFormattedCompositionItems,
+  buildLinearLabelText,
+  cleanBpomCompositionName,
+  computeEnergyFromFatKcal,
+  computeNutriLevelPreview,
+  createDefaultPackagingMeta,
+  escapeXml,
+  estimateLabelDimensionsMm,
+  generateBpomLabelSvg,
+  getEffectiveNetWeight,
+} from './bpomLabelGenerator.ts';
 import { extractRecipeFromHtml, validatePublicHttpUrl } from '../../server/recipeExtractor.ts';
 
 test('Curated catalog exceeds 130+ TKPI ingredients and 12 curated recipes', () => {
@@ -337,4 +350,131 @@ test('NBM 2022–2024 34-province PPH lookup matches official Bapanas & BPS figu
   const fallback = getProvincePph('unknown_id');
   assert.equal(fallback.id, 'nasional');
 });
+
+test('P0 category, recipe cooking method, salt calibration, and PPH classification fixes', () => {
+  const ingMap = new Map(CURATED_INGREDIENTS.map((i) => [i.id, i]));
+
+  // Category fixes for ingredients
+  const skm = ingMap.get('susu-kental-manis');
+  assert.ok(skm, 'susu-kental-manis should exist');
+  assert.equal(skm.category, 'bumbu_tambahan');
+  assert.equal(mapIngredientToPphGroup(skm), 'gula');
+
+  const tepungTeri = ingMap.get('tepung-ikan-teri');
+  assert.ok(tepungTeri, 'tepung-ikan-teri should exist');
+  assert.equal(tepungTeri.category, 'protein_hewani');
+  assert.equal(mapIngredientToPphGroup(tepungTeri), 'pangan_hewani');
+
+  const jagung = ingMap.get('jagung-manis');
+  assert.ok(jagung, 'jagung-manis should exist');
+  assert.equal(jagung.category, 'serealia_umbi');
+  assert.equal(mapIngredientToPphGroup(jagung), 'padi_padian');
+
+  // PPH false-positive fixes
+  for (const id of ['ikan-teri-nasi-kering', 'ikan-teri-asin']) {
+    const ing = ingMap.get(id);
+    if (ing) assert.equal(mapIngredientToPphGroup(ing), 'pangan_hewani', `${id} must map to pangan_hewani`);
+  }
+  const susuKedelai = ingMap.get('susu-kedelai');
+  if (susuKedelai) assert.equal(mapIngredientToPphGroup(susuKedelai), 'kacang_kacangan');
+  const alpukat = ingMap.get('alpukat');
+  if (alpukat) assert.equal(mapIngredientToPphGroup(alpukat), 'sayur_buah');
+  const tauge = ingMap.get('tauge-kacang-hijau');
+  if (tauge) assert.equal(mapIngredientToPphGroup(tauge), 'sayur_buah');
+
+  // Recipe category & cooking method fixes
+  assert.equal(
+    CURATED_RECIPES.some((r) => r.category === 'Menu Umum UMKM'),
+    false,
+    'No curated recipe should remain in Menu Umum UMKM'
+  );
+  const sempol = CURATED_RECIPES.find((r) => r.id === 'sempol-lele-wortel');
+  assert.ok(sempol);
+  assert.equal(sempol.cookingMethod, 'panggang');
+
+  // Default first-load recipe (cilok-teri-kelor) should not trigger red sodium alert for anak_4_9
+  const cilok = CURATED_RECIPES[0];
+  const cilokNut = computeNutritionDetailed(cilok, ingMap, 'anak_4_9');
+  const cilokTraffic = evaluateTrafficLightSimple(cilokNut.perPortion, CONSUMER_PROFILES.anak_4_9);
+  const sodiumLight = cilokTraffic.find((t) => t.key === 'sodium');
+  assert.ok(sodiumLight);
+  assert.notEqual(sodiumLight.level, 'merah', 'Default recipe should not show red sodium alert on first load');
+});
+
+test('PerBPOM No. 10/2026 label generator: SVG formats, linear <=30 cm2, Energi dari Lemak, Zat Besi & XML safety', () => {
+  const ingMap = new Map(CURATED_INGREDIENTS.map((i) => [i.id, i]));
+  const recipe = CURATED_RECIPES[0];
+  const profile = CONSUMER_PROFILES.anak_4_9;
+  const nutrition = computeNutritionDetailed(recipe, ingMap, profile.id);
+  const composition = buildCompositionAndAllergens(recipe, ingMap);
+  const trafficLight = evaluateTrafficLightSimple(nutrition.perPortion, profile);
+
+  // Full Zat Besi label name (never truncated to "Zat")
+  assert.equal(MICRONUTRIENT_LABEL_NAMES.iron, 'Zat Besi');
+
+  // Clean BPOM composition phrasing
+  assert.equal(cleanBpomCompositionName('Air Matang / Kaldu Hangat Plain'), 'Air');
+  assert.equal(cleanBpomCompositionName('Tepung Tapioka / Aci (Singkong)'), 'Tepung Tapioka');
+  const cleaned = buildFormattedCompositionItems(composition, true);
+  assert.ok(cleaned.length > 0);
+
+  // Energy from fat rounding
+  assert.equal(computeEnergyFromFatKcal(4), 35); // 36 -> nearest 5 = 35
+  assert.equal(computeEnergyFromFatKcal(null), null);
+
+  // XML escaping
+  assert.equal(escapeXml('UMKM <A&B> "Sehat"'), 'UMKM &lt;A&amp;B&gt; &quot;Sehat&quot;');
+
+  const meta = {
+    ...createDefaultPackagingMeta(recipe),
+    productTitle: 'Cilok Teri & Kelor <Sehat>',
+    servingsPerPackage: 5,
+    permitType: 'P-IRT' as const,
+    permitNumber: '2063273010123-29',
+    halalNumber: 'ID32110001234560126',
+    producerName: 'UMKM Dapur Nusantara',
+    producerAddress: 'Bandung, Jawa Barat',
+    batchCode: 'NL-2601',
+    bestBeforeDate: '2027-06-30',
+    showNutriLevelPreview: true,
+  };
+
+  // Small packaging <= 30 cm2 detection on linear format
+  const linearDim = estimateLabelDimensionsMm('linear', meta);
+  assert.ok(linearDim.areaCm2 <= 30, `Expected linear label area <= 30 cm2, got ${linearDim.areaCm2}`);
+  assert.equal(linearDim.isSmallPackage30Cm2, true);
+
+  assert.ok(getEffectiveNetWeight(nutrition, meta) >= Math.round(nutrition.cookedWeightPerPortion * 5) - 1);
+  assert.ok(['A', 'B', 'C', 'D'].includes(computeNutriLevelPreview(nutrition.per100g).grade));
+
+  const linearText = buildLinearLabelText({ recipe, profile, nutrition, composition, trafficLight, meta });
+  assert.ok(linearText.includes('5 sajian/kemasan'));
+  assert.ok(linearText.includes('P-IRT: 2063273010123-29'));
+  assert.ok(linearText.includes('Halal ID: ID32110001234560126'));
+  assert.ok(linearText.includes('Energi dari Lemak'));
+  assert.ok(linearText.includes('UMKM Dapur Nusantara'));
+
+  // Verify all 7 label formats generate valid, XML-safe SVG documents
+  const formats = ['vertical', 'horizontal', 'linear', 'a4_sheet', 'thermal_58', 'thermal_80', 'mudah_card'] as const;
+  for (const fmt of formats) {
+    const svg = generateBpomLabelSvg({
+      recipe,
+      profile,
+      nutrition,
+      composition,
+      trafficLight,
+      meta: { ...meta, labelFormat: fmt },
+    });
+    assert.ok(svg.startsWith('<svg '), `Format ${fmt} should start with <svg`);
+    assert.ok(svg.endsWith('</svg>'), `Format ${fmt} should end with </svg>`);
+    assert.equal(svg.includes('<Sehat>'), false, `Format ${fmt} must escape raw XML angle brackets`);
+    if (fmt === 'vertical') {
+      assert.ok(svg.includes('INFORMASI NILAI GIZI'));
+      assert.ok(svg.includes('Energi dari Lemak'));
+      assert.ok(svg.includes('Zat Besi'));
+      assert.ok(svg.includes('2063273010123-29'));
+    }
+  }
+});
+
 

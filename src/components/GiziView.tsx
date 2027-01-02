@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   Printer,
   Copy,
@@ -9,11 +9,17 @@ import {
   CheckCircle2,
   Info,
 } from 'lucide-react';
-import type { ConsumerGroupId, Ingredient, NutrientKey, Recipe, UiMode } from '../types';
+import type {
+  ConsumerGroupId,
+  Ingredient,
+  NutrientKey,
+  PackagingLabelMeta,
+  Recipe,
+  UiMode,
+} from '../types';
 import {
   ALL_NUTRIENT_KEYS,
   CONSUMER_PROFILES,
-  MANDATORY_NUTRIENT_KEYS,
   NUTRIENT_META,
 } from '../data/profiles';
 import {
@@ -32,6 +38,18 @@ import {
   formatBPOMVal,
 } from '../services/nutritionEngine';
 import { evaluateRecipeSafety } from '../services/safetyEngine';
+import {
+  MICRONUTRIENT_LABEL_NAMES,
+  buildFormattedCompositionItems,
+  buildLinearLabelText,
+  computeEnergyFromFatKcal,
+  createDefaultPackagingMeta,
+  getEffectiveNetWeight,
+} from '../services/bpomLabelGenerator';
+
+const BpomPrintPreviewModal = lazy(() =>
+  import('./BpomPrintPreviewModal').then((m) => ({ default: m.BpomPrintPreviewModal }))
+);
 
 interface GiziViewProps {
   uiMode: UiMode;
@@ -40,6 +58,8 @@ interface GiziViewProps {
   consumerGroup: ConsumerGroupId;
   onChangeConsumerGroup: (id: ConsumerGroupId) => void;
   halalFilterEnabled: boolean;
+  packagingMeta?: PackagingLabelMeta;
+  onUpdatePackagingMeta: (recipeId: string, next: PackagingLabelMeta) => void;
 }
 
 export const GiziView: React.FC<GiziViewProps> = ({
@@ -49,9 +69,12 @@ export const GiziView: React.FC<GiziViewProps> = ({
   consumerGroup,
   onChangeConsumerGroup,
   halalFilterEnabled,
+  packagingMeta,
+  onUpdatePackagingMeta,
 }) => {
   const [copiedLabel, setCopiedLabel] = useState(false);
   const [showAll27, setShowAll27] = useState(false);
+  const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
 
   const isMudah = uiMode === 'mudah';
   const profile = CONSUMER_PROFILES[consumerGroup] || CONSUMER_PROFILES.anak_4_9;
@@ -91,26 +114,33 @@ export const GiziView: React.FC<GiziViewProps> = ({
     [nutrition.per100g, profile]
   );
 
-  const handlePrintLabel = () => {
-    document.body.setAttribute('data-print-target', 'label');
-    window.print();
-    setTimeout(() => document.body.removeAttribute('data-print-target'), 500);
-  };
+  const activePackagingMeta = useMemo<PackagingLabelMeta>(() => {
+    const base = createDefaultPackagingMeta(activeRecipe);
+    return packagingMeta ? { ...base, ...packagingMeta } : base;
+  }, [activeRecipe, packagingMeta]);
+
+  const energyFromFat = useMemo(
+    () => computeEnergyFromFatKcal(nutrition.perPortion.fat),
+    [nutrition.perPortion.fat]
+  );
+
+  const formattedComposition = useMemo(
+    () => buildFormattedCompositionItems(composition, activePackagingMeta.cleanCompositionForLabel),
+    [composition, activePackagingMeta.cleanCompositionForLabel]
+  );
+
+  const effectiveNetG = getEffectiveNetWeight(nutrition, activePackagingMeta);
 
   const handleCopyLabelText = async () => {
-    const lines = [
-      `INFORMASI NILAI GIZI — ${activeRecipe.name}`,
-      `Takaran Saji: ~${Math.round(nutrition.cookedWeightPerPortion)} g (${profile.servingTag})`,
-      ...MANDATORY_NUTRIENT_KEYS.map((k) => {
-        const val = formatBPOMVal(nutrition.perPortion[k], k);
-        const pct = NUTRIENT_META[k].showPct ? calcPctAKG(nutrition.perPortion[k], k, profile) : null;
-        return `${NUTRIENT_META[k].label}: ${val}${pct !== null ? ` (${pct}% AKG)` : ''}`;
-      }),
-      `Komposisi: ${composition.compositionText}`,
-      composition.allergens.length > 0 ? `Mengandung Alergen: ${composition.allergens.join(', ')}` : 'Alergen Wajib: Tidak terdeteksi pada bahan terdaftar',
-      profile.footnote,
-    ];
-    await navigator.clipboard?.writeText(lines.join('\n')).catch(() => undefined);
+    const linear = buildLinearLabelText({
+      recipe: activeRecipe,
+      profile,
+      nutrition,
+      composition,
+      trafficLight,
+      meta: activePackagingMeta,
+    });
+    await navigator.clipboard?.writeText(linear).catch(() => undefined);
     setCopiedLabel(true);
     setTimeout(() => setCopiedLabel(false), 2500);
   };
@@ -125,17 +155,18 @@ export const GiziView: React.FC<GiziViewProps> = ({
               {isMudah ? 'Ringkasan Sehat & Label Gizi' : 'Label ING PerBPOM No. 10/2026 & Audit SAFETY_GUARD v1.2'}
             </h2>
             <p className="text-base text-[#525853] mt-1">
-              {activeRecipe.name} · Takaran saji ~{Math.round(nutrition.cookedWeightPerPortion)} g matang
+              {activePackagingMeta.productTitle || activeRecipe.name} · Takaran saji ~{Math.round(nutrition.cookedWeightPerPortion)} g matang · {activePackagingMeta.servingsPerPackage} sajian/kemasan ({effectiveNetG} g)
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={handlePrintLabel}
+              data-testid="open-print-preview-btn"
+              onClick={() => setPrintPreviewOpen(true)}
               className="min-h-[48px] px-4 rounded-xl bg-[#1E6B3B] hover:bg-[#16552E] text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Cetak Label A4 / Stiker</span>
+              <span>Pratinjau Cetak BPOM</span>
             </button>
             <button
               type="button"
@@ -143,7 +174,7 @@ export const GiziView: React.FC<GiziViewProps> = ({
               className="min-h-[48px] px-4 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] hover:bg-[#EFEAE0] text-[#181C19] font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
             >
               {copiedLabel ? <Check className="w-4 h-4 text-[#1E6B3B]" /> : <Copy className="w-4 h-4" />}
-              <span>{copiedLabel ? 'Tersalin!' : 'Salin Teks Label'}</span>
+              <span>{copiedLabel ? 'Tersalin!' : 'Salin Teks Linear'}</span>
             </button>
           </div>
         </div>
@@ -215,7 +246,7 @@ export const GiziView: React.FC<GiziViewProps> = ({
                 INFORMASI NILAI GIZI
               </div>
               <div className="text-xs font-semibold text-[#525853] mt-1">
-                Format Estimasi PerBPOM No. 10 Tahun 2026 · {activeRecipe.name}
+                Format Estimasi PerBPOM No. 10 Tahun 2026 · {activePackagingMeta.productTitle || activeRecipe.name}
               </div>
             </div>
 
@@ -228,17 +259,25 @@ export const GiziView: React.FC<GiziViewProps> = ({
               </div>
               <div className="flex justify-between">
                 <span>Jumlah Sajian per Kemasan</span>
-                <strong className="font-mono">1</strong>
+                <strong className="font-mono tabular-nums">{activePackagingMeta.servingsPerPackage}</strong>
               </div>
             </div>
 
             <div className="text-xs font-bold uppercase tracking-wide">Jumlah Per Sajian</div>
 
-            <div className="flex justify-between items-baseline border-b-4 border-[#181C19] pb-2">
-              <span className="text-base font-extrabold">Energi Total</span>
-              <span className="font-mono text-xl font-extrabold tabular-nums">
-                {formatBPOMVal(nutrition.perPortion.energy, 'energy')}
-              </span>
+            <div className="border-b-4 border-[#181C19] pb-2 space-y-1">
+              <div className="flex justify-between items-baseline">
+                <span className="text-base font-extrabold">Energi Total</span>
+                <span className="font-mono text-xl font-extrabold tabular-nums">
+                  {formatBPOMVal(nutrition.perPortion.energy, 'energy')}
+                </span>
+              </div>
+              {activePackagingMeta.showEnergyFromFat && energyFromFat !== null && (
+                <div className="flex justify-between items-baseline text-xs pl-3 text-[#525853]">
+                  <span>Energi dari Lemak</span>
+                  <span className="font-mono font-semibold tabular-nums">{energyFromFat} kkal</span>
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end text-xs font-extrabold border-b border-[#181C19] pb-1">
@@ -269,13 +308,13 @@ export const GiziView: React.FC<GiziViewProps> = ({
               })}
             </div>
 
-            {/* Key Micronutrients on Label */}
+            {/* Key Micronutrients on Label (Fixed: full "Zat Besi" label!) */}
             <div className="border-t-2 border-[#181C19] pt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-              {(['vitA', 'vitC', 'calcium', 'iron', 'zinc', 'potassium'] as NutrientKey[]).map((k) => {
+              {(['vitA', 'vitC', 'calcium', 'iron', 'zinc', 'potassium'] as const).map((k) => {
                 const pct = calcPctAKG(nutrition.perPortion[k], k, profile);
                 return (
                   <div key={k} className="flex justify-between">
-                    <span>{NUTRIENT_META[k].label.split(' ')[0]} {k === 'vitA' ? 'A' : k === 'vitC' ? 'C' : ''}</span>
+                    <span>{MICRONUTRIENT_LABEL_NAMES[k]}</span>
                     <strong className="font-mono tabular-nums">
                       {pct !== null ? `${pct}%` : 't.d.*'}
                     </strong>
@@ -293,13 +332,19 @@ export const GiziView: React.FC<GiziViewProps> = ({
             <div className="border-t-2 border-[#181C19] pt-2.5 text-xs leading-relaxed space-y-1">
               <div>
                 <strong>KOMPOSISI (PerBPOM No. 31/2018): </strong>
-                {composition.compositionItems.map((c, idx) => (
-                  <React.Fragment key={`${c.name}-${idx}`}>
-                    {idx > 0 && ', '}
-                    {c.isAllergen ? <strong className="underline">{c.name}</strong> : c.name}
-                  </React.Fragment>
-                ))}
-                .
+                {activePackagingMeta.customCompositionOverride.trim() ? (
+                  <span>{activePackagingMeta.customCompositionOverride.trim()}</span>
+                ) : (
+                  <>
+                    {formattedComposition.map((c, idx) => (
+                      <React.Fragment key={`${c.name}-${idx}`}>
+                        {idx > 0 && ', '}
+                        {c.isAllergen ? <strong className="underline">{c.name}</strong> : c.name}
+                      </React.Fragment>
+                    ))}
+                    .
+                  </>
+                )}
               </div>
               <div>
                 <strong>Informasi Alergen: </strong>
@@ -310,6 +355,15 @@ export const GiziView: React.FC<GiziViewProps> = ({
                 )}
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setPrintPreviewOpen(true)}
+              className="no-print w-full min-h-[46px] mt-2 rounded-xl bg-[#E5F3EA] hover:bg-[#D5EAD9] text-[#1E6B3B] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              <span>Atur Format Kemasan, Stiker A4, Thermal &amp; Unduh PNG/SVG</span>
+            </button>
           </div>
         </section>
 
@@ -500,6 +554,24 @@ export const GiziView: React.FC<GiziViewProps> = ({
           )}
         </div>
       </div>
+
+      {/* Dedicated PerBPOM No. 10/2026 Print Preview Studio Modal */}
+      {printPreviewOpen && (
+        <Suspense fallback={null}>
+          <BpomPrintPreviewModal
+            open={printPreviewOpen}
+            uiMode={uiMode}
+            recipe={activeRecipe}
+            profile={profile}
+            nutrition={nutrition}
+            composition={composition}
+            trafficLight={trafficLight}
+            meta={activePackagingMeta}
+            onUpdateMeta={(next) => onUpdatePackagingMeta(activeRecipe.id, next)}
+            onClose={() => setPrintPreviewOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

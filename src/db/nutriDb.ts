@@ -1,4 +1,4 @@
-import type { AppSettings, BatchPlanItem, HppSettings, Ingredient, Recipe } from '../types';
+import type { AppSettings, BatchPlanItem, HppSettings, Ingredient, PackagingLabelMeta, Recipe } from '../types';
 
 const DB_NAME = 'nutri_lokal_v4';
 const DB_VERSION = 1;
@@ -10,12 +10,13 @@ const STORES = {
 } as const;
 
 export interface NutriBackupPayload {
-  schemaVersion: '4.0.0';
+  schemaVersion: '4.0.0' | '4.2.0';
   exportedAt: string;
   customIngredients: Ingredient[];
   customRecipes: Recipe[];
   batchPlan: BatchPlanItem[];
   priceOverrides: Record<string, number>;
+  packagingMetaMap?: Record<string, PackagingLabelMeta>;
   hppSettings?: HppSettings;
   settings?: Partial<AppSettings>;
 }
@@ -173,23 +174,28 @@ export const nutriDb = {
   getCheckedShopping: () => kvGet<Record<string, boolean>>('checkedShopping', {}),
   saveCheckedShopping: (checked: Record<string, boolean>) => kvSet('checkedShopping', checked),
 
+  getPackagingMetaMap: () => kvGet<Record<string, PackagingLabelMeta>>('packagingMetaMap', {}),
+  savePackagingMetaMap: (map: Record<string, PackagingLabelMeta>) => kvSet('packagingMetaMap', map),
+
   async exportBackup(currentState: {
     settings: AppSettings;
     hppSettings: HppSettings;
     batchPlan: BatchPlanItem[];
     priceOverrides: Record<string, number>;
+    packagingMetaMap?: Record<string, PackagingLabelMeta>;
   }): Promise<NutriBackupPayload> {
     const [customIngredients, customRecipes] = await Promise.all([
       this.getCustomIngredients(),
       this.getCustomRecipes(),
     ]);
     return {
-      schemaVersion: '4.0.0',
+      schemaVersion: '4.2.0',
       exportedAt: new Date().toISOString(),
       customIngredients,
       customRecipes,
       batchPlan: currentState.batchPlan,
       priceOverrides: currentState.priceOverrides,
+      packagingMetaMap: currentState.packagingMetaMap || {},
       hppSettings: currentState.hppSettings,
       settings: currentState.settings,
     };
@@ -206,6 +212,9 @@ export const nutriDb = {
     if (Array.isArray(payload.batchPlan)) await this.saveBatchPlan(payload.batchPlan);
     if (payload.priceOverrides && typeof payload.priceOverrides === 'object') {
       await this.savePriceOverrides(payload.priceOverrides);
+    }
+    if (payload.packagingMetaMap && typeof payload.packagingMetaMap === 'object') {
+      await this.savePackagingMetaMap(payload.packagingMetaMap);
     }
     if (payload.hppSettings && typeof payload.hppSettings === 'object') {
       await this.saveHppSettings(payload.hppSettings);

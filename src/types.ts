@@ -185,3 +185,38 @@ export interface SelfTestResult {
   passed: boolean;
   detail: string;
 }
+
+export type BpomLabelFormat =
+  | 'vertical'
+  | 'horizontal'
+  | 'linear'
+  | 'a4_sheet'
+  | 'thermal_58'
+  | 'thermal_80'
+  | 'mudah_card';
+
+export type A4StickerGridPreset = '2x2' | '2x3' | '2x4';
+export type BpomPermitType = 'P-IRT' | 'BPOM RI MD' | 'BPOM RI ML' | 'none';
+
+export interface PackagingLabelMeta {
+  productTitle: string;
+  servingsPerPackage: number;
+  netWeightGrams: number | null; // null => auto computed from servingWeight * servingsPerPackage
+  permitType: BpomPermitType;
+  permitNumber: string;
+  halalNumber: string;
+  producerName: string;
+  producerAddress: string;
+  batchCode: string;
+  bestBeforeDate: string;
+  customCompositionOverride: string;
+  cleanCompositionForLabel: boolean;
+  labelFormat: BpomLabelFormat;
+  a4GridPreset: A4StickerGridPreset;
+  showEnergyFromFat: boolean;
+  showMicronutrients: boolean;
+  showComposition: boolean;
+  showCropMarks: boolean;
+  showNutriLevelPreview: boolean;
+}
+

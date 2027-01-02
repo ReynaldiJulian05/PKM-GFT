@@ -247,11 +247,9 @@ export const AppShell: React.FC<AppShellProps> = ({
             <div className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
               {/* Brand */}
               <div className="flex items-center gap-3">
-                {(isMudah || true) && (
-                  <div className={`w-10 h-10 rounded-xl bg-[#1E6B3B] text-white flex items-center justify-center shrink-0 ${!isMudah ? 'lg:hidden' : ''}`}>
-                    <Leaf className="w-5 h-5" />
-                  </div>
-                )}
+                <div className={`w-10 h-10 rounded-xl bg-[#1E6B3B] text-white flex items-center justify-center shrink-0 ${!isMudah ? 'lg:hidden' : ''}`}>
+                  <Leaf className="w-5 h-5" />
+                </div>
                 <div>
                   <h1 className="font-serif text-xl sm:text-2xl font-bold text-[#181C19] leading-none">
                     Nutri-Lokal
@@ -321,13 +319,15 @@ export const AppShell: React.FC<AppShellProps> = ({
                   </button>
                 </div>
 
-                {/* Settings Button */}
+                {/* Settings Button (hidden on desktop UMKM because sidebar already provides it) */}
                 <button
                   type="button"
                   data-testid="open-settings-btn"
                   onClick={onOpenSettings}
                   aria-label="Buka Pengaturan dan Uji Mandiri"
-                  className="min-h-[48px] min-w-[48px] px-3 rounded-xl bg-white border border-[#DDD6C8] hover:bg-[#EFEAE0] text-[#181C19] font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                  className={`min-h-[48px] min-w-[48px] px-3 rounded-xl bg-white border border-[#DDD6C8] hover:bg-[#EFEAE0] text-[#181C19] font-semibold text-sm items-center justify-center gap-2 transition cursor-pointer ${
+                    !isMudah ? 'flex lg:hidden' : 'flex'
+                  }`}
                 >
                   <Settings className="w-5 h-5" />
                   <span className="hidden sm:inline">Pengaturan</span>
@@ -408,6 +408,53 @@ export const AppShell: React.FC<AppShellProps> = ({
                       ))}
                     </select>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Mobile & Tablet Target Gizi + Province Bar in Mode UMKM (since desktop sidebar is hidden below lg) */}
+            {!isMudah && (
+              <div className="lg:hidden px-4 sm:px-6 py-2 flex flex-wrap items-center gap-2 border-t border-[#DDD6C8]/60 bg-white/85">
+                <div className="flex items-center gap-1.5 flex-1 min-w-[145px]">
+                  <label htmlFor="umkm-mobile-profile-select" className="text-xs font-bold text-[#525853] shrink-0">
+                    Target:
+                  </label>
+                  <select
+                    id="umkm-mobile-profile-select"
+                    data-testid="profile-select-umkm-mobile"
+                    value={consumerGroup}
+                    onChange={(e) => onChangeConsumerGroup(e.target.value as ConsumerGroupId)}
+                    className="w-full min-h-[42px] px-2.5 rounded-xl bg-white border border-[#DDD6C8] text-xs sm:text-sm font-bold text-[#181C19]"
+                  >
+                    {Object.values(CONSUMER_PROFILES).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.shortLabel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-1 min-w-[155px]">
+                  <label
+                    htmlFor="umkm-mobile-province-select"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#525853] shrink-0"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#1E6B3B]" />
+                    <span>Wilayah:</span>
+                  </label>
+                  <select
+                    id="umkm-mobile-province-select"
+                    data-testid="province-select-umkm-mobile"
+                    value={selectedProvinceId}
+                    onChange={(e) => onChangeProvinceId(e.target.value)}
+                    className="w-full min-h-[42px] px-2.5 rounded-xl bg-white border border-[#DDD6C8] text-xs sm:text-sm font-bold text-[#181C19]"
+                  >
+                    {ALL_PROVINCE_OPTIONS.map((prov) => (
+                      <option key={prov.id} value={prov.id}>
+                        {prov.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             )}

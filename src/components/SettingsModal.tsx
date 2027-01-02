@@ -89,7 +89,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <h2 id="settings-modal-title" className="font-serif text-xl sm:text-2xl font-bold text-[#181C19]">
               Pengaturan, Cadangan &amp; Uji Mandiri
             </h2>
-            <p className="text-sm text-[#525853]">Nutri-Lokal v4.1 · IndexedDB Offline-First</p>
+            <p className="text-sm text-[#525853]">Nutri-Lokal v4.2 · IndexedDB Offline-First</p>
           </div>
           <button
             type="button"

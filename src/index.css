@@ -114,4 +114,43 @@
     color: #000000 !important;
     box-shadow: none !important;
   }
+
+  body[data-print-target^="studio"] * {
+    visibility: hidden !important;
+  }
+
+  body[data-print-target^="studio"] #bpomStudioPrintTarget,
+  body[data-print-target^="studio"] #bpomStudioPrintTarget * {
+    visibility: visible !important;
+  }
+
+  body[data-print-target^="studio"] #bpomStudioPrintTarget {
+    position: fixed !important;
+    top: 0 !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+    max-width: 100% !important;
+  }
+
+  body[data-print-target="studio-a4"] #bpomStudioPrintTarget {
+    width: 196mm !important;
+  }
+
+  body[data-print-target="studio-thermal-58"] #bpomStudioPrintTarget {
+    width: 54mm !important;
+  }
+
+  body[data-print-target="studio-thermal-80"] #bpomStudioPrintTarget {
+    width: 74mm !important;
+  }
+
+  body[data-print-target="studio-horizontal"] #bpomStudioPrintTarget {
+    width: 170mm !important;
+  }
 }
+

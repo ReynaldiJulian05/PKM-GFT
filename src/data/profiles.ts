@@ -132,7 +132,7 @@ export const INGREDIENT_CATEGORIES = [
   { id: 'protein_hewani', label: 'Protein Hewani & Susu', short: 'Hewani & Susu' },
   { id: 'protein_nabati', label: 'Protein Nabati & Kacang', short: 'Nabati & Kacang' },
   { id: 'sayur_buah', label: 'Sayuran, Daun Lokal & Buah', short: 'Sayur & Buah' },
-  { id: 'bumbu_tambahan', label: 'Bumbu, Rempah & Tambahan', short: 'Bumbu' },
+  { id: 'bumbu_tambahan', label: 'Bumbu, Pemanis & Tambahan', short: 'Bumbu & Pemanis' },
 ] as const;
 
 export const RECIPE_CATEGORIES: string[] = [
@@ -142,7 +142,6 @@ export const RECIPE_CATEGORIES: string[] = [
   'Lauk Padat Gizi & Bekal Anak',
   'PMT Balita & Pemulihan Gizi',
   'Minuman / Puding Sehat',
-  'Menu Umum UMKM',
 ];
 
 export const CONSUMER_PROFILES: Record<ConsumerGroupId, ConsumerProfile> = {

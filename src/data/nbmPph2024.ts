@@ -538,64 +538,74 @@ export function getProvincePph(provinceId?: string | null): ProvincePphEntry {
  * Maps an Ingredient record cleanly into one of the 9 official PPH food groups (Bapanas / NBM).
  */
 export function mapIngredientToPphGroup(ing: Ingredient): PphGroupId {
-  const n = `${ing.name} ${ing.tkpiGroup || ''} ${ing.category || ''}`.toLowerCase();
+  const nameLower = `${ing.name} ${ing.tkpiGroup || ''}`.toLowerCase();
   const codePrefix = (ing.tkpiCode || ing.tkpiGroup || '').trim().toUpperCase().slice(0, 1);
 
-  // Explicit category / semantic checks with word boundaries to avoid false matches (e.g. "bayam" vs "ayam")
-  if (
-    /\b(tapioka|kanji|mocaf|singkong|ubi\s+kayu|ubi\s+jalar|ubi\s+ungu|ubi\s+oranye|kentang|talas|ganyong|garut|sagu|suweg|porang|bengkuang)\b/.test(
-      n
-    ) ||
-    codePrefix === 'B'
-  ) {
-    return 'umbi_umbian';
-  }
-  if (
-    /\b(beras|nasi|terigu|gandum|jagung|sorgum|oat|mi|mie|bihun|kwetiau|roti|biskuit|tepung\s+beras|ketan|haver)\b/.test(
-      n
-    ) ||
-    codePrefix === 'A'
-  ) {
-    return 'padi_padian';
-  }
-  if (
-    ing.category === 'protein_hewani' ||
-    ['F', 'G', 'H', 'I'].includes(codePrefix) ||
-    /\b(ikan|teri|kembung|patin|lele|tuna|tongkol|cakalang|bandeng|gabus|udang|cumi|telur|ayam|hati|daging|sapi|kambing|susu|keju|yogurt|bebek)\b/.test(
-      n
-    )
-  ) {
-    return 'pangan_hewani';
-  }
-  if (/\b(kelapa|santan|kemiri|wijen|biji\s+bunga|chia|flax|kakao)\b/.test(n)) {
-    return 'buah_biji_berminyak';
-  }
-  if (
-    ing.category === 'protein_nabati' ||
-    codePrefix === 'C' ||
-    /\b(tempe|tahu|kedelai|kacang\s+hijau|kacang\s+merah|kacang\s+tanah|kacang\s+tunggak|kacang\s+polong|kacang\s+tolo|kacang\s+mede|koro|edamame|oncom)\b/.test(
-      n
-    )
-  ) {
-    return 'kacang_kacangan';
-  }
-  if (
-    ing.category === 'lemak_minyak' ||
-    codePrefix === 'K' ||
-    /\b(minyak|margarin|mentega|butter|lemak)\b/.test(n)
-  ) {
-    return 'minyak_lemak';
-  }
-  if (codePrefix === 'L' || /\b(gula|madu|sirup|kental\s+manis|skm|aren|palem)\b/.test(n)) {
+  // 1. Explicit PerBPOM / NBM exceptions first
+  // Susu Kental Manis is classified as sugar/sweetener (gula), NOT animal milk
+  if (/kental\s+manis|\bskm\b/.test(nameLower)) {
     return 'gula';
   }
-  if (
-    ing.category === 'sayur_buah' ||
-    ['D', 'E'].includes(codePrefix) ||
-    /\b(kelor|bayam|katuk|wortel|labu|waluh|pisang|kangkung|sawi|brokoli|tomat|buncis|kacang\s+panjang|kemangi|daun\s+bawang|seledri|pepaya|mangga|alpukat|jeruk|apel|nanas|jagung\s+muda|jamur|terong|oyong|timun|kol|kubis|tauge)\b/.test(
-      n
-    )
-  ) {
+  // Coconut, santan, kemiri, wijen, cacao are NBM "Buah/Biji Berminyak"
+  if (/\b(kelapa|santan|kemiri|wijen|biji\s+bunga|chia|flax|kakao)\b/.test(nameLower) && !/\bminyak\b/.test(nameLower)) {
+    return 'buah_biji_berminyak';
+  }
+
+  // 2. Verified ingredient categories take strict precedence over ambiguous words
+  //    (prevents "Ikan Teri Nasi" -> padi_padian, "Susu Kedelai" -> pangan_hewani,
+  //     "Alpukat Mentega" -> minyak_lemak, "Tauge Kacang Hijau" -> kacang_kacangan)
+  if (ing.category === 'protein_hewani') return 'pangan_hewani';
+  if (ing.category === 'protein_nabati') return 'kacang_kacangan';
+  if (ing.category === 'sayur_buah') return 'sayur_buah';
+  if (ing.category === 'minyak_lemak') return 'minyak_lemak';
+
+  if (ing.category === 'tepung_pati' || ing.category === 'serealia_umbi') {
+    if (
+      /\b(tapioka|kanji|mocaf|singkong|ubi\s+kayu|ubi\s+jalar|ubi\s+ungu|ubi\s+oranye|ubi\s+putih|kentang|talas|ganyong|garut|sagu|suweg|porang|bengkuang|sukun)\b/.test(
+        nameLower
+      ) ||
+      codePrefix === 'B'
+    ) {
+      return 'umbi_umbian';
+    }
+    if (/\b(kacang\s+hijau|kedelai|hunkwe)\b/.test(nameLower) || codePrefix === 'C') {
+      return 'kacang_kacangan';
+    }
+    return 'padi_padian';
+  }
+
+  if (ing.category === 'bumbu_tambahan') {
+    if (codePrefix === 'L' || /\b(gula|madu|sirup|aren|palem)\b/.test(nameLower)) {
+      return 'gula';
+    }
+    return 'lain_lain';
+  }
+
+  // 3. Fallback for custom/imported ingredients with unverified categories
+  if (['F', 'G', 'H', 'I'].includes(codePrefix)) return 'pangan_hewani';
+  if (codePrefix === 'B') return 'umbi_umbian';
+  if (codePrefix === 'A') return 'padi_padian';
+  if (codePrefix === 'C') return 'kacang_kacangan';
+  if (['D', 'E'].includes(codePrefix)) return 'sayur_buah';
+  if (codePrefix === 'K') return 'minyak_lemak';
+  if (codePrefix === 'L') return 'gula';
+
+  if (/\b(tapioka|kanji|mocaf|singkong|ubi|kentang|talas|garut|sagu|sukun)\b/.test(nameLower)) {
+    return 'umbi_umbian';
+  }
+  if (/\b(ikan|teri|kembung|patin|lele|tuna|tongkol|cakalang|bandeng|gabus|udang|cumi|telur|ayam|hati|daging|sapi|kambing|keju|yogurt|bebek)\b/.test(nameLower)) {
+    return 'pangan_hewani';
+  }
+  if (/\b(tempe|tahu|kedelai|kacang\s+hijau|kacang\s+merah|kacang\s+tanah|kacang\s+tunggak|edamame|oncom)\b/.test(nameLower)) {
+    return 'kacang_kacangan';
+  }
+  if (/\b(susu)\b/.test(nameLower)) return 'pangan_hewani';
+  if (/\b(beras|nasi|terigu|gandum|jagung|sorgum|oat|mi|mie|bihun|kwetiau|roti|biskuit|ketan|haver)\b/.test(nameLower)) {
+    return 'padi_padian';
+  }
+  if (/\b(minyak|margarin|mentega|butter|lemak)\b/.test(nameLower)) return 'minyak_lemak';
+  if (/\b(gula|madu|sirup|aren|palem)\b/.test(nameLower)) return 'gula';
+  if (/\b(kelor|bayam|katuk|wortel|labu|waluh|pisang|kangkung|sawi|brokoli|tomat|buncis|kacang\s+panjang|kemangi|daun\s+bawang|seledri|pepaya|mangga|alpukat|jeruk|apel|nanas|jamur|terong|oyong|timun|kol|kubis|tauge)\b/.test(nameLower)) {
     return 'sayur_buah';
   }
   return 'lain_lain';

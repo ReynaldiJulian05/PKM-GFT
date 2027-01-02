@@ -290,6 +290,12 @@ export function calcPctAKG(
   return Math.round((val / denom) * 100);
 }
 
+export interface CompositionAllergenResult {
+  compositionItems: Array<{ name: string; grams: number; isAllergen: boolean; allergens: string[] }>;
+  allergens: string[];
+  compositionText: string;
+}
+
 /**
  * PerBPOM No. 31/2018:
  * Composition listed in descending order of weight; 11 mandatory allergens detected and highlighted.
@@ -297,11 +303,7 @@ export function calcPctAKG(
 export function buildCompositionAndAllergens(
   recipe: Recipe,
   ingredientMap: Map<string, Ingredient>
-): {
-  compositionItems: Array<{ name: string; grams: number; isAllergen: boolean; allergens: string[] }>;
-  allergens: string[];
-  compositionText: string;
-} {
+): CompositionAllergenResult {
   const sorted = [...recipe.ingredients]
     .filter((i) => i.gramsPerPortion > 0)
     .sort((a, b) => b.gramsPerPortion - a.gramsPerPortion);

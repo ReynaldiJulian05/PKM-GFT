@@ -184,11 +184,29 @@ const REGIONAL_ALIAS_ADDITIONS: Record<string, string[]> = {
   'singkong': ['ketela pohon', 'sampeu', 'boled'],
 };
 
+// P0 category corrections aligned with PerBPOM RI & TKPI Kemenkes RI:
+// - Susu Kental Manis is a sweet topping/condiment, NOT an animal-milk protein source (PerBPOM RI)
+// - Tepung Ikan Teri is 100% animal protein/calcium, not starch/flour
+// - Jagung Manis Pipil belongs in Serealia/Umbi (TKPI Group A)
+const CATEGORY_CORRECTIONS: Record<string, string> = {
+  'susu-kental-manis': 'bumbu_tambahan',
+  'tepung-ikan-teri': 'protein_hewani',
+  'jagung-manis': 'serealia_umbi',
+};
+
 const migratedTyped: Ingredient[] = (migratedRaw as unknown as Ingredient[]).map((ing) => {
   const extraAliases = REGIONAL_ALIAS_ADDITIONS[ing.id];
-  if (!extraAliases) return ing;
-  const merged = Array.from(new Set([...(ing.aliases || []), ...extraAliases]));
-  return { ...ing, aliases: merged };
+  const correctedCategory = CATEGORY_CORRECTIONS[ing.id] || ing.category;
+  const merged = extraAliases
+    ? Array.from(new Set([...(ing.aliases || []), ...extraAliases]))
+    : ing.aliases;
+  if (!extraAliases && correctedCategory === ing.category) return ing;
+  return {
+    ...ing,
+    category: correctedCategory,
+    iconType: correctedCategory,
+    aliases: merged,
+  };
 });
 
 export const CURATED_INGREDIENTS: Ingredient[] = [...migratedTyped, ...EXTRA_NUSANTARA_INGREDIENTS];

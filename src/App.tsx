@@ -5,6 +5,7 @@ import type {
   HppSettings,
   Ingredient,
   MainTab,
+  PackagingLabelMeta,
   Recipe,
 } from './types';
 import { CURATED_INGREDIENTS } from './data/ingredients';
@@ -81,6 +82,7 @@ export default function App() {
   const [priceOverrides, setPriceOverrides] = useState<Record<string, number>>({});
   const [hppSettings, setHppSettings] = useState<HppSettings>(DEFAULT_HPP);
   const [checkedShopping, setCheckedShopping] = useState<Record<string, boolean>>({});
+  const [packagingMetaMap, setPackagingMetaMap] = useState<Record<string, PackagingLabelMeta>>({});
   const [hydrated, setHydrated] = useState(false);
 
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -104,16 +106,25 @@ export default function App() {
     let active = true;
     (async () => {
       try {
-        const [savedSettings, savedIngs, savedRecs, savedBatch, savedPrices, savedHpp, savedChecked] =
-          await Promise.all([
-            nutriDb.getSettings(),
-            nutriDb.getCustomIngredients(),
-            nutriDb.getCustomRecipes(),
-            nutriDb.getBatchPlan(),
-            nutriDb.getPriceOverrides(),
-            nutriDb.getHppSettings(DEFAULT_HPP),
-            nutriDb.getCheckedShopping(),
-          ]);
+        const [
+          savedSettings,
+          savedIngs,
+          savedRecs,
+          savedBatch,
+          savedPrices,
+          savedHpp,
+          savedChecked,
+          savedPackaging,
+        ] = await Promise.all([
+          nutriDb.getSettings(),
+          nutriDb.getCustomIngredients(),
+          nutriDb.getCustomRecipes(),
+          nutriDb.getBatchPlan(),
+          nutriDb.getPriceOverrides(),
+          nutriDb.getHppSettings(DEFAULT_HPP),
+          nutriDb.getCheckedShopping(),
+          nutriDb.getPackagingMetaMap(),
+        ]);
 
         if (!active) return;
         setSettings((prev) => ({ ...prev, ...savedSettings }));
@@ -123,6 +134,7 @@ export default function App() {
         setPriceOverrides(savedPrices);
         setHppSettings(savedHpp);
         setCheckedShopping(savedChecked);
+        setPackagingMetaMap(savedPackaging);
       } finally {
         if (active) setHydrated(true);
       }
@@ -253,12 +265,21 @@ export default function App() {
     void nutriDb.saveCheckedShopping({});
   };
 
+  const handleUpdatePackagingMeta = (recipeId: string, next: PackagingLabelMeta) => {
+    setPackagingMetaMap((prev) => {
+      const updated = { ...prev, [recipeId]: next };
+      void nutriDb.savePackagingMetaMap(updated);
+      return updated;
+    });
+  };
+
   const handleExportBackup = async () => {
     const payload = await nutriDb.exportBackup({
       settings,
       hppSettings,
       batchPlan,
       priceOverrides,
+      packagingMetaMap,
     });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -274,18 +295,20 @@ export default function App() {
       const text = await file.text();
       const parsed = JSON.parse(text) as Partial<NutriBackupPayload>;
       const res = await nutriDb.importBackup(parsed);
-      const [ings, recs, plan, prices, hpp] = await Promise.all([
+      const [ings, recs, plan, prices, hpp, pkgMap] = await Promise.all([
         nutriDb.getCustomIngredients(),
         nutriDb.getCustomRecipes(),
         nutriDb.getBatchPlan(),
         nutriDb.getPriceOverrides(),
         nutriDb.getHppSettings(DEFAULT_HPP),
+        nutriDb.getPackagingMetaMap(),
       ]);
       setCustomIngredients(ings);
       setCustomRecipes(recs);
       setBatchPlan(plan);
       setPriceOverrides(prices);
       setHppSettings(hpp);
+      setPackagingMetaMap(pkgMap);
       if (parsed.settings) setSettings((prev) => ({ ...prev, ...parsed.settings }));
       return `Berhasil memulihkan ${res.recipesImported} resep & ${res.ingredientsImported} bahan kustom.`;
     } catch {
@@ -398,6 +421,8 @@ export default function App() {
               consumerGroup={settings.consumerGroup}
               onChangeConsumerGroup={(consumerGroup) => updateSettings({ consumerGroup })}
               halalFilterEnabled={settings.halalFilterEnabled}
+              packagingMeta={packagingMetaMap[activeRecipe.id]}
+              onUpdatePackagingMeta={handleUpdatePackagingMeta}
             />
           </Suspense>
         )}
