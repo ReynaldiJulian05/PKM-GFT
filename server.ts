@@ -3,12 +3,17 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GoogleGenAI } from '@google/genai';
 import {
   extractRecipeFromHtml,
   isBlockedHtmlResponse,
   validatePublicHttpUrl,
 } from './server/recipeExtractor.ts';
+import {
+  invokeUniversalAi,
+  isAllowedImageMime,
+  parseJsonFromModelText,
+  resolveAiConfig,
+} from './server/aiProvider.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,71 +21,22 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
-}
-
-function extractGroundingSources(interaction: { steps?: unknown[] }): Array<{ url: string; title?: string }> {
-  const sources: Array<{ url: string; title?: string }> = [];
-  const seen = new Set<string>();
-  const steps = Array.isArray(interaction.steps) ? interaction.steps : [];
-  for (const step of steps) {
-    const s = step as {
-      type?: string;
-      content?: Array<{ type?: string; annotations?: Array<{ type?: string; url?: string; title?: string }> }>;
-    };
-    if (s.type === 'model_output' && Array.isArray(s.content)) {
-      for (const block of s.content) {
-        if (block.type === 'text' && Array.isArray(block.annotations)) {
-          for (const ann of block.annotations) {
-            if (ann.type === 'url_citation' && ann.url && !seen.has(ann.url)) {
-              seen.add(ann.url);
-              sources.push({ url: ann.url, title: ann.title });
-            }
-          }
-        }
-      }
-    }
-  }
-  return sources;
-}
-
-function parseJsonFromModelText(raw: string): unknown {
-  const cleaned = raw
-    .trim()
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/i, '')
-    .trim();
-  try {
-    return JSON.parse(cleaned);
-  } catch {
-    const start = cleaned.indexOf('{');
-    const end = cleaned.lastIndexOf('}');
-    if (start >= 0 && end > start) {
-      return JSON.parse(cleaned.slice(start, end + 1));
-    }
-    throw new Error('Respons AI tidak berupa JSON valid.');
-  }
-}
-
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '12mb' }));
 
   // 1. Health endpoint (mirrors Cloudflare Pages functions/api/health.js)
   app.get('/api/health', (_req, res) => {
+    const activeAi = resolveAiConfig(process.env);
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
       service: 'nutri-lokal-cf-pages',
-      version: '4.1',
+      version: '4.2',
       recipeOfficialProxyConfigured: true,
-      geminiConfigured: Boolean(getGeminiClient()),
+      geminiConfigured: Boolean(activeAi),
+      aiConfigured: Boolean(activeAi),
+      aiProvider: activeAi ? activeAi.label : null,
       timestamp: new Date().toISOString(),
     });
   });
@@ -190,13 +146,14 @@ async function startServer() {
     });
   });
 
-  // 3a. Gemini Search Grounding: Search Indonesian recipes online
+  // 3a. Universal Multi-Provider AI: Search Indonesian recipes online
   const handleGeminiSearchRecipes = async (req: express.Request, res: express.Response) => {
-    const ai = getGeminiClient();
-    if (!ai) {
+    const config = resolveAiConfig(process.env);
+    if (!config) {
       res.status(503).json({
         ok: false,
-        error: 'Layanan pencarian daring AI belum aktif di server. Anda tetap dapat memakai 12 resep lokal & fitur tempel resep offline.',
+        error:
+          'Layanan AI server belum dikonfigurasi (isi salah satu di server env: GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY, atau AI_API_KEY + AI_BASE_URL). Anda tetap dapat memakai 12 resep lokal & fitur tempel resep offline.',
       });
       return;
     }
@@ -208,35 +165,33 @@ async function startServer() {
     }
 
     try {
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        store: false,
-        tools: [{ type: 'google_search' }],
-        system_instruction:
-          'Anda adalah asisten kuliner Indonesia dan ahli gizi. Cari resep masakan Indonesia populer sesuai kata kunci pengguna menggunakan Google Search. Kembalikan HANYA JSON valid dengan format: {"recipes":[{"title":"...","sourceName":"...","sourceUrl":"...","servings":4,"summary":"...","ingredients":["200 g ...","1 sdm ..."],"steps":["Langkah 1..."]}]}. Maksimal 3 resep yang bahan dan takarannya jelas dalam satuan Indonesia (g, ml, sdm, sdt, siung, butir). Jangan mengarang URL palsu.',
-        input: `Carikan maksimal 3 resep masakan Indonesia yang jelas takaran bahannya untuk: "${query}". Kembalikan JSON saja.`,
+      const result = await invokeUniversalAi(config, {
+        useSearch: true,
+        systemInstruction:
+          'Anda adalah asisten kuliner Indonesia dan ahli gizi. Berikan resep masakan Indonesia populer sesuai kata kunci pengguna. Kembalikan HANYA JSON valid dengan format: {"recipes":[{"title":"...","sourceName":"...","sourceUrl":"...","servings":4,"summary":"...","ingredients":["200 g ...","1 sdm ..."],"steps":["Langkah 1..."]}]}. Maksimal 3 resep yang bahan dan takarannya jelas dalam satuan Indonesia (g, ml, sdm, sdt, siung, butir). Jangan mengarang URL palsu.',
+        prompt: `Carikan maksimal 3 resep masakan Indonesia yang jelas takaran bahannya untuk: "${query}". Kembalikan JSON saja.`,
       });
 
-      const sources = extractGroundingSources(interaction);
-      const parsed = parseJsonFromModelText(interaction.output_text || '{}') as { recipes?: unknown[] };
+      const parsed = parseJsonFromModelText(result.text || '{}') as { recipes?: unknown[] };
       res.json({
         ok: true,
+        provider: config.label,
         recipes: Array.isArray(parsed.recipes) ? parsed.recipes : [],
-        sources,
+        sources: result.sources,
       });
     } catch {
       res.status(500).json({
         ok: false,
-        error: 'Gagal mencari resep daring saat ini. Coba kata kunci lain atau tempel teks/foto resep.',
+        error: `Gagal mencari resep daring melalui ${config.label}. Coba kata kunci lain atau tempel teks/foto resep.`,
       });
     }
   };
   app.post('/api/gemini/search-recipes', (req, res) => void handleGeminiSearchRecipes(req, res));
 
-  // 4. Gemini Fallback for Blocked URLs (e.g. Cookpad) using Search Grounding
+  // 4. Universal Multi-Provider AI Fallback for Blocked URLs (e.g. Cookpad)
   const handleGeminiExtractUrl = async (req: express.Request, res: express.Response) => {
-    const ai = getGeminiClient();
-    if (!ai) {
+    const config = resolveAiConfig(process.env);
+    if (!config) {
       res.status(503).json({
         ok: false,
         error: 'Layanan ekstraksi AI belum aktif di server. Gunakan tombol Unggah Screenshot / Foto Resep.',
@@ -251,18 +206,15 @@ async function startServer() {
     }
 
     try {
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        store: false,
-        tools: [{ type: 'google_search' }],
-        system_instruction:
-          'Anda membantu mengekstrak daftar bahan bertakaran dan langkah memasak dari tautan resep Indonesia. Gunakan Google Search untuk menemukan judul & resep yang paling sesuai dengan URL/slug tersebut. Kembalikan HANYA JSON valid: {"title":"...","servings":4,"ingredients":["..."],"steps":["..."],"note":"..."}.',
-        input: `Bantu carikan resep yang sesuai dengan tautan ini: ${checked.url}. Kembalikan daftar bahan lengkap dengan takaran satuan Indonesia dan langkah memasaknya dalam JSON.`,
+      const result = await invokeUniversalAi(config, {
+        useSearch: true,
+        systemInstruction:
+          'Anda membantu mengekstrak daftar bahan bertakaran dan langkah memasak dari tautan resep Indonesia. Kembalikan HANYA JSON valid: {"title":"...","servings":4,"ingredients":["..."],"steps":["..."],"note":"..."}.',
+        prompt: `Bantu carikan resep yang sesuai dengan tautan ini: ${checked.url}. Kembalikan daftar bahan lengkap dengan takaran satuan Indonesia dan langkah memasaknya dalam JSON.`,
       });
 
-      const sources = extractGroundingSources(interaction);
-      const recipe = parseJsonFromModelText(interaction.output_text || '{}');
-      res.json({ ok: true, recipe, sources });
+      const recipe = parseJsonFromModelText(result.text || '{}');
+      res.json({ ok: true, provider: config.label, recipe, sources: result.sources });
     } catch {
       res.status(500).json({
         ok: false,
@@ -272,10 +224,10 @@ async function startServer() {
   };
   app.post('/api/gemini/extract-url', (req, res) => void handleGeminiExtractUrl(req, res));
 
-  // 5. Gemini Vision OCR: Photo of Recipe Book / Screenshot
+  // 5. Universal Multi-Provider Vision OCR: Photo of Recipe Book / Screenshot
   const handleGeminiOcrRecipe = async (req: express.Request, res: express.Response) => {
-    const ai = getGeminiClient();
-    if (!ai) {
+    const config = resolveAiConfig(process.env);
+    if (!config) {
       res.status(503).json({
         ok: false,
         error: 'Layanan pembaca foto AI belum aktif di server. Anda dapat mengetik atau menempel bahan secara manual.',
@@ -283,27 +235,24 @@ async function startServer() {
       return;
     }
 
-    const imageBase64 = String(req.body?.imageBase64 || '').replace(/^data:[^;]+;base64,/, '');
-    const mimeType = String(req.body?.mimeType || 'image/jpeg');
-    if (!imageBase64 || !mimeType.startsWith('image/')) {
-      res.status(400).json({ ok: false, error: 'Unggah berkas foto/gambar resep yang valid.' });
+    const imageBase64 = String(req.body?.imageBase64 || '').replace(/^data:[^;]+;base64,/, '').trim();
+    const mimeType = isAllowedImageMime(req.body?.mimeType || 'image/jpeg');
+    if (!imageBase64 || imageBase64.length > 10_500_000 || !mimeType) {
+      res.status(400).json({ ok: false, error: 'Unggah berkas foto/gambar resep yang valid (JPG/PNG/WebP).' });
       return;
     }
 
     try {
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        store: false,
-        system_instruction:
+      const result = await invokeUniversalAi(config, {
+        imageBase64,
+        mimeType,
+        systemInstruction:
           'Anda adalah pembaca OCR resep masakan Indonesia. Baca foto buku resep atau tangkapan layar Cookpad/aplikasi resep dengan sangat teliti. Kembalikan HANYA JSON valid: {"title":"...","servings":4,"ingredients":["200 g tepung tapioka","..."],"steps":["Langkah 1..."]}. Jangan mengarang bahan yang tidak ada di gambar.',
-        input: [
-          { type: 'text', text: 'Ekstrak judul resep, jumlah porsi, daftar bahan bertakaran, dan langkah memasak dari gambar ini ke dalam JSON.' },
-          { type: 'image', data: imageBase64, mime_type: mimeType },
-        ],
+        prompt: 'Ekstrak judul resep, jumlah porsi, daftar bahan bertakaran, dan langkah memasak dari gambar ini ke dalam JSON.',
       });
 
-      const recipe = parseJsonFromModelText(interaction.output_text || '{}');
-      res.json({ ok: true, recipe });
+      const recipe = parseJsonFromModelText(result.text || '{}');
+      res.json({ ok: true, provider: config.label, recipe });
     } catch {
       res.status(500).json({
         ok: false,
@@ -313,10 +262,10 @@ async function startServer() {
   };
   app.post('/api/gemini/ocr-recipe', (req, res) => void handleGeminiOcrRecipe(req, res));
 
-  // 6. Gemini Vision OCR: Photo of Packaged Food Nutrition Label & BPOM Number
+  // 6. Universal Multi-Provider Vision OCR: Photo of Packaged Food Nutrition Label & BPOM Number
   const handleGeminiOcrLabel = async (req: express.Request, res: express.Response) => {
-    const ai = getGeminiClient();
-    if (!ai) {
+    const config = resolveAiConfig(process.env);
+    if (!config) {
       res.status(503).json({
         ok: false,
         error: 'Layanan baca foto label kemasan AI belum aktif di server. Gunakan input manual atau Tempel Pintar CekBPOM.',
@@ -324,27 +273,24 @@ async function startServer() {
       return;
     }
 
-    const imageBase64 = String(req.body?.imageBase64 || '').replace(/^data:[^;]+;base64,/, '');
-    const mimeType = String(req.body?.mimeType || 'image/jpeg');
-    if (!imageBase64 || !mimeType.startsWith('image/')) {
-      res.status(400).json({ ok: false, error: 'Unggah foto label Informasi Nilai Gizi yang valid.' });
+    const imageBase64 = String(req.body?.imageBase64 || '').replace(/^data:[^;]+;base64,/, '').trim();
+    const mimeType = isAllowedImageMime(req.body?.mimeType || 'image/jpeg');
+    if (!imageBase64 || imageBase64.length > 10_500_000 || !mimeType) {
+      res.status(400).json({ ok: false, error: 'Unggah foto label Informasi Nilai Gizi yang valid (JPG/PNG/WebP).' });
       return;
     }
 
     try {
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        store: false,
-        system_instruction:
+      const result = await invokeUniversalAi(config, {
+        imageBase64,
+        mimeType,
+        systemInstruction:
           'Anda adalah pembaca OCR Informasi Nilai Gizi (ING) dan nomor izin edar BPOM RI (MD/ML/P-IRT) pada kemasan pangan Indonesia. PENTING: jika suatu zat gizi tidak tercantum pada foto label, isi null (BUKAN 0). Hanya isi 0 jika memang tertulis 0 pada kemasan. Jangan mengarang nomor BPOM. Kembalikan HANYA JSON valid: {"productName":"...","brand":"...","bpomNumber":null,"servingSizeG":null,"composition":"","nutrientsPerServing":{"energy":null,"fat":null,"satFat":null,"protein":null,"carbs":null,"fiber":null,"sugar":null,"sodium":null,"calcium":null,"iron":null}}.',
-        input: [
-          { type: 'text', text: 'Baca nama produk, merek, nomor BPOM RI (jika terlihat), takaran saji (gram/ml), daftar komposisi, dan nilai gizi per takaran saji dari foto kemasan ini.' },
-          { type: 'image', data: imageBase64, mime_type: mimeType },
-        ],
+        prompt: 'Baca nama produk, merek, nomor BPOM RI (jika terlihat), takaran saji (gram/ml), daftar komposisi, dan nilai gizi per takaran saji dari foto kemasan ini.',
       });
 
-      const labelData = parseJsonFromModelText(interaction.output_text || '{}');
-      res.json({ ok: true, labelData });
+      const labelData = parseJsonFromModelText(result.text || '{}');
+      res.json({ ok: true, provider: config.label, labelData });
     } catch {
       res.status(500).json({
         ok: false,
@@ -376,7 +322,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Nutri-Lokal v4.1 running on http://localhost:${PORT}`);
+    console.log(`Nutri-Lokal v4.2 running on http://localhost:${PORT}`);
   });
 }
 

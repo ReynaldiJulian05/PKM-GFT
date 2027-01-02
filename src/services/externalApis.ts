@@ -6,6 +6,8 @@ export interface BackendHealthStatus {
   service: string;
   recipeOfficialProxyConfigured: boolean;
   geminiConfigured?: boolean;
+  aiConfigured?: boolean;
+  aiProvider?: string | null;
 }
 
 export async function checkBackendHealth(): Promise<BackendHealthStatus> {
@@ -21,6 +23,8 @@ export async function checkBackendHealth(): Promise<BackendHealthStatus> {
       service: data.service || 'nutri-lokal-cf-pages',
       recipeOfficialProxyConfigured: Boolean(data.recipeOfficialProxyConfigured),
       geminiConfigured: Boolean(data.geminiConfigured),
+      aiConfigured: Boolean(data.aiConfigured ?? data.geminiConfigured),
+      aiProvider: data.aiProvider || null,
     };
   } catch {
     clearTimeout(timer);
@@ -143,9 +147,12 @@ export async function searchOnlineRecipesGemini(query: string): Promise<{
 
 export async function ocrRecipeFromImage(
   imageBase64: string,
-  mimeType: string
+  mimeType: string,
+  onProgress?: (percent: number, message: string) => void
 ): Promise<{
   ok: boolean;
+  usedLocalOcr?: boolean;
+  provider?: string;
   recipe?: { title: string; servings: number; ingredients: string[]; steps: string[] };
   error?: string;
 }> {
@@ -155,13 +162,41 @@ export async function ocrRecipeFromImage(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'ocr-recipe', imageBase64, mimeType }),
     });
-    return (await res.json()) as {
-      ok: boolean;
-      recipe?: { title: string; servings: number; ingredients: string[]; steps: string[] };
-      error?: string;
+    if (res.ok) {
+      const data = (await res.json()) as {
+        ok: boolean;
+        provider?: string;
+        recipe?: { title: string; servings: number; ingredients: string[]; steps: string[] };
+        error?: string;
+      };
+      if (data.ok && data.recipe) return data;
+    }
+  } catch {
+    // Fall through seamlessly to free browser OCR
+  }
+
+  // Automatic 100% free client-side browser OCR fallback (Tesseract.js)
+  try {
+    const { recognizeImageTextLocally, parseRecipeFromOcrText } = await import('./localOcr');
+    const dataUrl = imageBase64.startsWith('data:')
+      ? imageBase64
+      : `data:${mimeType || 'image/jpeg'};base64,${imageBase64}`;
+    const rawText = await recognizeImageTextLocally(dataUrl, onProgress);
+    const parsed = parseRecipeFromOcrText(rawText);
+    if (parsed.ingredients.length === 0 && rawText.trim().length < 5) {
+      return {
+        ok: false,
+        error: 'Teks pada foto belum terbaca jelas. Coba foto lebih terang/dekat atau tempel teks manual.',
+      };
+    }
+    return {
+      ok: true,
+      usedLocalOcr: true,
+      provider: 'OCR Lokal Browser (Gratis & Offline)',
+      recipe: parsed,
     };
   } catch {
-    return { ok: false, error: 'Gagal mengirim foto resep ke server OCR.' };
+    return { ok: false, error: 'Gagal membaca foto resep. Silakan coba foto lebih jelas atau gunakan tab Tempel Teks.' };
   }
 }
 
@@ -176,17 +211,59 @@ export interface OcrLabelPayload {
 
 export async function ocrPackagedLabelFromImage(
   imageBase64: string,
-  mimeType: string
-): Promise<{ ok: boolean; labelData?: OcrLabelPayload; error?: string }> {
+  mimeType: string,
+  onProgress?: (percent: number, message: string) => void
+): Promise<{
+  ok: boolean;
+  usedLocalOcr?: boolean;
+  provider?: string;
+  labelData?: OcrLabelPayload;
+  error?: string;
+}> {
   try {
     const res = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'ocr-label', imageBase64, mimeType }),
     });
-    return (await res.json()) as { ok: boolean; labelData?: OcrLabelPayload; error?: string };
+    if (res.ok) {
+      const data = (await res.json()) as {
+        ok: boolean;
+        provider?: string;
+        labelData?: OcrLabelPayload;
+        error?: string;
+      };
+      if (data.ok && data.labelData) return data;
+    }
   } catch {
-    return { ok: false, error: 'Gagal membaca foto label kemasan. Coba periksa koneksi internet.' };
+    // Fall through seamlessly to free browser OCR
+  }
+
+  // Automatic 100% free client-side browser OCR fallback (Tesseract.js)
+  try {
+    const { recognizeImageTextLocally, parseNutritionLabelOcrText } = await import('./localOcr');
+    const dataUrl = imageBase64.startsWith('data:')
+      ? imageBase64
+      : `data:${mimeType || 'image/jpeg'};base64,${imageBase64}`;
+    const rawText = await recognizeImageTextLocally(dataUrl, onProgress);
+    const labelData = parseNutritionLabelOcrText(rawText);
+    const hasAnyValue =
+      Boolean(labelData.bpomNumber || labelData.composition || labelData.servingSizeG) ||
+      Object.values(labelData.nutrientsPerServing).some((v) => v !== null && v !== undefined);
+    if (!hasAnyValue && !labelData.productName) {
+      return {
+        ok: false,
+        error: 'Angka label gizi belum terbaca jelas. Coba foto lebih dekat & fokus, atau isi manual/Tempel Pintar CekBPOM.',
+      };
+    }
+    return {
+      ok: true,
+      usedLocalOcr: true,
+      provider: 'OCR Lokal Browser (Gratis & Offline)',
+      labelData,
+    };
+  } catch {
+    return { ok: false, error: 'Gagal membaca foto label kemasan. Silakan isi manual atau gunakan Tempel Pintar CekBPOM.' };
   }
 }
 

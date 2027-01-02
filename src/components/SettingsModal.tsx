@@ -178,10 +178,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <h3 className="font-serif text-lg font-bold text-[#181C19]">Koneksi Server &amp; Data Daring</h3>
             <div className="p-4 rounded-2xl bg-[#F7F4EE] border border-[#DDD6C8] flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="font-bold text-sm text-[#181C19]">Proxy Resep Cloudflare / Server</div>
+                <div className="font-bold text-sm text-[#181C19]">Proxy Resep &amp; AI Server (Multi-Provider)</div>
                 <div className="text-xs text-[#525853]">
                   {backendHealth.ok
-                    ? `Aktif (${backendHealth.service}) — siap membaca tautan resep otomatis`
+                    ? backendHealth.aiConfigured
+                      ? `Aktif (${backendHealth.aiProvider || 'AI Server'}) — ekstraksi URL, OCR foto & pencarian resep siap dipakai`
+                      : 'Proxy URL aktif — AI OCR/pencarian belum dikonfigurasi di Environment Variables server (mendukung Gemini, OpenAI, Claude, OpenRouter, Groq)'
                     : 'Mode Offline / Tanpa Proxy — 140 bahan TKPI & 12 resep tetap berjalan penuh'}
                 </div>
               </div>
@@ -189,8 +191,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 data-testid="cf-proxy-status"
                 className={`text-xs font-extrabold ${backendHealth.ok ? 'text-[#1E6B3B]' : 'text-[#B45309]'}`}
               >
-                {backendHealth.ok ? '✓ Proxy Aktif' : 'Mode Offline'}
+                {backendHealth.ok
+                  ? backendHealth.aiConfigured
+                    ? `✓ ${backendHealth.aiProvider || 'AI Aktif'}`
+                    : '✓ Proxy URL Aktif'
+                  : 'Mode Offline'}
               </span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#F7F4EE] border border-[#DDD6C8] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-sm text-[#181C19]">OCR Foto Lokal di Browser (Tesseract.js)</div>
+                <div className="text-xs text-[#525853]">
+                  Membaca foto buku resep &amp; label gizi kemasan langsung di perangkat Anda — gratis, offline, tanpa API key.
+                </div>
+              </div>
+              <span className="text-xs font-extrabold text-[#1E6B3B]">✓ Aktif Gratis</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-[#F7F4EE] border border-[#DDD6C8] flex flex-wrap items-center justify-between gap-2">

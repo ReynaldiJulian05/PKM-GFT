@@ -55,6 +55,15 @@ import {
   getEffectiveNetWeight,
 } from './bpomLabelGenerator.ts';
 import { extractRecipeFromHtml, validatePublicHttpUrl } from '../../server/recipeExtractor.ts';
+import {
+  isAllowedImageMime,
+  resolveAiConfig,
+  validateCustomAiBaseUrl,
+} from '../../server/aiProvider.ts';
+import {
+  parseNutritionLabelOcrText,
+  parseRecipeFromOcrText,
+} from './localOcr.ts';
 
 test('Curated catalog exceeds 130+ TKPI ingredients and 12 curated recipes', () => {
   assert.ok(CURATED_INGREDIENTS.length >= 130, `Expected >= 130 ingredients, got ${CURATED_INGREDIENTS.length}`);
@@ -476,5 +485,103 @@ test('PerBPOM No. 10/2026 label generator: SVG formats, linear <=30 cm2, Energi 
     }
   }
 });
+
+test('Server-side universal multi-provider AI config resolution & security validation', () => {
+  // Rejects placeholder keys
+  assert.equal(resolveAiConfig({ GEMINI_API_KEY: 'MY_GEMINI_API_KEY' }), null);
+
+  // Auto-detects OpenAI, Anthropic Claude, OpenRouter, Groq
+  const openaiCfg = resolveAiConfig({ OPENAI_API_KEY: 'test-openai-token' });
+  assert.equal(openaiCfg?.provider, 'openai');
+  assert.equal(openaiCfg?.model, 'gpt-4o-mini');
+
+  const claudeCfg = resolveAiConfig({ ANTHROPIC_API_KEY: 'test-claude-token' });
+  assert.equal(claudeCfg?.provider, 'anthropic');
+
+  const groqCfg = resolveAiConfig({ GROQ_API_KEY: 'test-groq-token' });
+  assert.equal(groqCfg?.provider, 'groq');
+
+  // Explicit AI_PROVIDER override with custom AI_MODEL
+  const overrideCfg = resolveAiConfig({
+    GEMINI_API_KEY: 'test-gemini-token',
+    ANTHROPIC_API_KEY: 'test-claude-token',
+    AI_PROVIDER: 'anthropic',
+    AI_MODEL: 'claude-sonnet-4-20250514',
+  });
+  assert.equal(overrideCfg?.provider, 'anthropic');
+  assert.equal(overrideCfg?.model, 'claude-sonnet-4-20250514');
+
+  // Custom OpenAI-compatible endpoint strictly requires public HTTPS (blocks HTTP & private IPs)
+  assert.equal(validateCustomAiBaseUrl('http://api.deepseek.com/v1').ok, false);
+  assert.equal(validateCustomAiBaseUrl('https://127.0.0.1/v1').ok, false);
+  assert.equal(validateCustomAiBaseUrl('https://169.254.169.254/latest').ok, false);
+  assert.equal(validateCustomAiBaseUrl('https://api.deepseek.com/v1').ok, true);
+
+  const customCfg = resolveAiConfig({
+    AI_API_KEY: 'test-custom-token',
+    AI_BASE_URL: 'https://api.deepseek.com/v1',
+    AI_MODEL: 'deepseek-chat',
+  });
+  assert.equal(customCfg?.provider, 'custom');
+  assert.equal(customCfg?.baseUrl, 'https://api.deepseek.com/v1');
+
+  // Image MIME allowlist blocks non-image or SVG payloads
+  assert.equal(isAllowedImageMime('image/jpeg'), 'image/jpeg');
+  assert.equal(isAllowedImageMime('image/png'), 'image/png');
+  assert.equal(isAllowedImageMime('image/svg+xml'), null);
+  assert.equal(isAllowedImageMime('text/html'), null);
+});
+
+test('Offline local OCR parsers extract BPOM nutrition labels (strict 0 vs null) and recipe photos', () => {
+  const sampleLabel = `
+    Sari Kacang Hijau Nusantara
+    BPOM RI MD 266610012345
+    INFORMASI NILAI GIZI
+    Takaran Saji 250 ml (250 g)
+    Energi Total 120 kkal
+    Lemak Total 1,5 g
+    Lemak Jenuh 0 g
+    Protein 4 g
+    Karbohidrat Total 22 g
+    Serat Pangan 2 g
+    Gula 0 g
+    Garam (Natrium) 45 mg
+    Komposisi: Air, Kacang Hijau (18%), Daun Pandan, Garam.
+  `;
+  const parsedLabel = parseNutritionLabelOcrText(sampleLabel);
+  assert.equal(parsedLabel.bpomNumber, 'MD 266610012345');
+  assert.equal(parsedLabel.servingSizeG, 250);
+  assert.equal(parsedLabel.nutrientsPerServing.energy, 120);
+  assert.equal(parsedLabel.nutrientsPerServing.fat, 1.5);
+  assert.equal(parsedLabel.nutrientsPerServing.satFat, 0);
+  assert.equal(parsedLabel.nutrientsPerServing.protein, 4);
+  assert.equal(parsedLabel.nutrientsPerServing.carbs, 22);
+  assert.equal(parsedLabel.nutrientsPerServing.fiber, 2);
+  assert.equal(parsedLabel.nutrientsPerServing.sugar, 0);
+  assert.equal(parsedLabel.nutrientsPerServing.sodium, 45);
+  // Absent micronutrients stay strictly null (never fabricated as 0)
+  assert.equal(parsedLabel.nutrientsPerServing.calcium, null);
+  assert.equal(parsedLabel.nutrientsPerServing.iron, null);
+  assert.ok(parsedLabel.composition?.includes('Kacang Hijau'));
+
+  const sampleRecipeOcr = `
+    Sup Ikan Patin Kuah Kuning
+    Untuk 4 porsi
+    Bahan:
+    - 400 g ikan patin segar
+    - 2 batang serai memarkan
+    - 1 sdt garam beryodium
+    Cara Membuat:
+    1. Rebus air bersama bumbu halus dan serai hingga mendidih.
+    2. Masukkan ikan patin, masak 12 menit hingga matang.
+  `;
+  const parsedRecipe = parseRecipeFromOcrText(sampleRecipeOcr);
+  assert.equal(parsedRecipe.title, 'Sup Ikan Patin Kuah Kuning');
+  assert.equal(parsedRecipe.servings, 4);
+  assert.equal(parsedRecipe.ingredients.length, 3);
+  assert.equal(parsedRecipe.steps.length, 2);
+});
+
+
 
 

@@ -87,6 +87,7 @@ export const BahanView: React.FC<BahanViewProps> = ({
   const [bpomSearchText, setBpomSearchText] = useState('');
   const [bpomPasteText, setBpomPasteText] = useState('');
   const [labelLoading, setLabelLoading] = useState(false);
+  const [labelOcrProgress, setLabelOcrProgress] = useState('');
   const [labelMsg, setLabelMsg] = useState('');
   const [labelErr, setLabelErr] = useState('');
   const [draftName, setDraftName] = useState('');
@@ -146,13 +147,19 @@ export const BahanView: React.FC<BahanViewProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     setLabelLoading(true);
+    setLabelOcrProgress('Membaca foto label kemasan...');
     setLabelErr('');
     setLabelMsg('');
 
     const reader = new FileReader();
     reader.onload = async () => {
-      const res = await ocrPackagedLabelFromImage(String(reader.result || ''), file.type || 'image/jpeg');
+      const res = await ocrPackagedLabelFromImage(
+        String(reader.result || ''),
+        file.type || 'image/jpeg',
+        (_pct, msg) => setLabelOcrProgress(msg)
+      );
       setLabelLoading(false);
+      setLabelOcrProgress('');
       if (res.ok && res.labelData) {
         const d = res.labelData;
         setDraftName(d.productName || '');
@@ -169,7 +176,11 @@ export const BahanView: React.FC<BahanViewProps> = ({
         setDraftFiber(n.fiber !== null && n.fiber !== undefined ? String(n.fiber) : '');
         setDraftSugar(n.sugar !== null && n.sugar !== undefined ? String(n.sugar) : '');
         setDraftSodium(n.sodium !== null && n.sodium !== undefined ? String(n.sodium) : '');
-        setLabelMsg('Foto label kemasan berhasil dibaca! Periksa angka, kategori, dan alergen lalu klik Simpan.');
+        setLabelMsg(
+          res.usedLocalOcr
+            ? 'Foto label dibaca langsung di browser (OCR Lokal Gratis & Offline)! Periksa angka, kategori & alergen lalu klik Simpan.'
+            : `Foto label berhasil dibaca (${res.provider || 'AI Server'})! Periksa angka, kategori, dan alergen lalu klik Simpan.`
+        );
       } else {
         setLabelErr(res.error || 'Gagal membaca foto label. Silakan isi manual atau gunakan Tempel Pintar CekBPOM.');
       }
@@ -694,7 +705,7 @@ export const BahanView: React.FC<BahanViewProps> = ({
                 1. Foto Label Gizi Kemasan (Otomatis OCR)
               </h3>
               <p className="text-sm text-[#525853]">
-                Foto tabel Informasi Nilai Gizi di belakang bungkus produk. Zat gizi yang tidak tertera akan disimpan sebagai <strong>t.d. (null)</strong>, bukan 0.
+                Foto tabel Informasi Nilai Gizi di belakang bungkus produk. Zat gizi yang tidak tertera akan disimpan sebagai <strong>t.d. (null)</strong>, bukan 0. Otomatis bekerja <strong>100% gratis &amp; offline</strong> lewat OCR lokal di browser jika server AI belum aktif.
               </p>
               <label className="block w-full p-5 rounded-2xl border-2 border-dashed border-[#1E6B3B]/45 bg-[#E5F3EA]/40 hover:bg-[#E5F3EA]/70 text-center cursor-pointer transition">
                 <input type="file" accept="image/*" capture="environment" onChange={handleLabelPhotoUpload} className="sr-only" />
@@ -704,7 +715,12 @@ export const BahanView: React.FC<BahanViewProps> = ({
                   <Camera className="w-7 h-7 text-[#1E6B3B] mx-auto mb-1" />
                 )}
                 <div className="font-bold text-base text-[#181C19]">
-                  {labelLoading ? 'Membaca Foto Label Kemasan...' : 'Ketuk untuk Foto Label Gizi Kemasan'}
+                  {labelLoading
+                    ? labelOcrProgress || 'Membaca Foto Label Kemasan...'
+                    : 'Ketuk untuk Foto Label Gizi Kemasan'}
+                </div>
+                <div className="text-xs text-[#525853] mt-1">
+                  Foto tegak lurus &amp; terang agar angka gizi terbaca akurat (tanpa API key).
                 </div>
               </label>
             </div>

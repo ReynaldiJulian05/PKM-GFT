@@ -74,7 +74,10 @@ Dirancang dengan pendekatan *Dual-Mode UI* yang ramah untuk **orang tua, ibu rum
   11. **Timer Mode Memasak tidak berbunyi saat TTS tidak aktif** → menambahkan bunyi bel dapur (*Web Audio API chime*) saat timer selesai.
   12. **File `public/_redirects` hilang** → dipulihkan (`/* /index.html 200`) agar fallback SPA & Web Share Target bekerja di Cloudflare Pages.
   - Memperbaiki teks penjelasan *Kartu Mudah* agar terbungkus rapi 2 baris tanpa terpotong di tengah kata.
-- **Pengujian**: Seluruh **14/14 unit test** (`node:test`) lulus 100%, TypeScript strict (`tsc --noEmit`) 0 error, build produksi Vite berhasil, dan tampilan desktop + mobile diverifikasi tanpa error konsol.
+- **Baru — AI & OCR 100% Gratis Tanpa API Key**:
+  - **Cloudflare Workers AI Binding (`env.AI`)**: Mendukung binding native Workers AI di Cloudflare Pages (`@cf/meta/llama-3.1-8b-instruct` & `@cf/meta/llama-3.2-11b-vision-instruct`) gratis 10.000 neuron/hari tanpa API key eksternal, di samping dukungan multi-provider server-side (Gemini, OpenAI, Claude, OpenRouter, Groq, Custom OpenAI-compatible).
+  - **OCR Foto Lokal Gratis & Offline di Browser (`Tesseract.js`)**: Foto buku resep/screenshot & foto label gizi kemasan otomatis terbaca langsung di perangkat pengguna (Bahasa Indonesia + Inggris) meskipun server AI tidak dikonfigurasi.
+- **Pengujian**: Seluruh **16/16 unit test** (`node:test`) lulus 100%, TypeScript strict (`tsc --noEmit`) 0 error, build produksi Vite berhasil, dan tampilan desktop + mobile diverifikasi tanpa error konsol.
 
 ### v4.1 — Standarisasi TKPI `panganku.org`, NBM 2022–2024 & PPH 34 Provinsi, Optimasi Build Cloudflare Pages
 - Isolasi konfigurasi `tsconfig.json` untuk build bersih di Cloudflare Pages (Node 22–24 / Bun & React 19).
@@ -122,14 +125,23 @@ Dirancang dengan pendekatan *Dual-Mode UI* yang ramah untuk **orang tua, ibu rum
 npm install
 ```
 
-### 2. Konfigurasi Variabel Lingkungan
-Salin `.env.example` menjadi `.env` (opsional untuk fitur AI/OCR berbasis Gemini; seluruh fitur lokal & kalkulasi gizi tetap berjalan penuh tanpa kunci API):
+### 2. Konfigurasi Variabel Lingkungan (Multi-Provider AI Server-Side)
+Salin `.env.example` menjadi `.env`. Seluruh fitur lokal, 140+ bahan TKPI, 12 resep, BDD/HPP, dan cetak label BPOM tetap berjalan **100% gratis & offline** tanpa kunci AI. Untuk mengaktifkan OCR foto kemasan/resep dan pencarian resep pintar, isi **salah satu** kunci penyedia AI berikut di server (termasuk penyedia bertier **gratis** seperti Google AI Studio Gemini, Groq, atau OpenRouter):
 ```bash
 cp .env.example .env
 ```
 
 ```env
-GEMINI_API_KEY="MASUKKAN_KUNCI_GEMINI_ANDA"
+# Pilih SALAH SATU penyedia AI (otomatis terdeteksi di server / Cloudflare Pages):
+GEMINI_API_KEY="KUNCI_GOOGLE_AI_STUDIO_GRATIS"
+# OPENAI_API_KEY="sk-..."
+# ANTHROPIC_API_KEY="sk-ant-..."
+# OPENROUTER_API_KEY="sk-or-..."
+# GROQ_API_KEY="gsk_..."
+# AI_API_KEY=""          # Penyedia OpenAI-compatible kustom (DeepSeek, Mistral, Qwen, dll.)
+# AI_BASE_URL=""         # Wajib https:// (mis. https://api.deepseek.com/v1)
+# AI_PROVIDER="auto"     # auto | gemini | openai | anthropic | openrouter | groq | custom
+# AI_MODEL=""            # Opsional: override nama model
 APP_URL="http://localhost:3000"
 ```
 
@@ -153,14 +165,17 @@ npm run build
 
 ---
 
-## Deploy ke Cloudflare Pages
+## Deploy ke Cloudflare Pages (Gratis)
 
-Proyek ini sudah dikonfigurasi untuk langsung di-deploy ke **Cloudflare Pages**:
+Proyek ini sudah dikonfigurasi untuk langsung di-deploy secara **gratis** ke **Cloudflare Pages**:
 1. Hubungkan repositori GitHub ke Cloudflare Pages.
 2. Gunakan pengaturan build berikut:
    - **Build command**: `npm run build`
    - **Build output directory**: `dist`
-3. Tambahkan variabel rahasia `GEMINI_API_KEY` pada **Settings → Environment variables** di dashboard Cloudflare Pages jika ingin mengaktifkan fitur OCR foto kemasan dan ekstraksi resep AI melalui `functions/api/`.
+3. **Aktifkan AI & OCR 100% Gratis Tanpa API Key** (pilih salah satu atau gunakan keduanya):
+   - **OCR Foto Lokal Offline (Otomatis Aktif — Tanpa Pengaturan)**: Foto buku resep/screenshot dan foto label gizi kemasan langsung bekerja 100% gratis di browser pengguna menggunakan `Tesseract.js` tanpa API key maupun konfigurasi server.
+   - **Cloudflare Workers AI Binding (100% Gratis 10.000 Neuron/Hari — Tanpa API Key)**: Buka proyek di Cloudflare Pages → **Settings → Functions → Bindings → Add → Workers AI**, isi **Variable name** = `AI`, simpan, lalu **Redeploy**. Cloudflare otomatis menjalankan model AI teks & vision bawaan tanpa kartu kredit.
+   - **Opsional — Kunci AI Server-Side Multi-Provider**: Pada **Settings → Environment variables** (Secret), Anda juga bisa menambahkan salah satu kunci (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, atau `AI_API_KEY` + `AI_BASE_URL`). Kunci disimpan aman di sisi server Cloudflare (bukan di browser pengguna).
 4. File `public/_redirects` sudah menyediakan fallback SPA (`/* /index.html 200`) untuk navigasi & Web Share Target.
 
 ---

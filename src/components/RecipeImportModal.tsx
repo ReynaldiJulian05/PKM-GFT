@@ -60,6 +60,7 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [pasteText, setPasteText] = useState('');
   const [loading, setLoading] = useState(false);
+  const [ocrProgressText, setOcrProgressText] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [statusNote, setStatusNote] = useState('');
   const [onlineResults, setOnlineResults] = useState<OnlineRecipeResult[]>([]);
@@ -159,16 +160,24 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     setLoading(true);
+    setOcrProgressText('Membaca foto resep...');
     setErrorMsg('');
     setStatusNote('');
 
     const reader = new FileReader();
     reader.onload = async () => {
       const dataUrl = String(reader.result || '');
-      const res = await ocrRecipeFromImage(dataUrl, file.type || 'image/jpeg');
+      const res = await ocrRecipeFromImage(dataUrl, file.type || 'image/jpeg', (_pct, msg) => {
+        setOcrProgressText(msg);
+      });
       setLoading(false);
+      setOcrProgressText('');
       if (res.ok && res.recipe) {
-        setStatusNote('Foto resep berhasil dibaca! Periksa daftar bahan di bawah lalu simpan.');
+        setStatusNote(
+          res.usedLocalOcr
+            ? 'Foto resep berhasil dibaca langsung di browser (OCR Lokal Gratis & Offline)! Periksa hasil di bawah lalu simpan.'
+            : `Foto resep berhasil dibaca (${res.provider || 'AI Server'})! Periksa daftar bahan di bawah lalu simpan.`
+        );
         populateDraft(
           res.recipe.title,
           res.recipe.servings,
@@ -454,7 +463,7 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
                 Unggah Foto Buku Resep atau Tangkapan Layar (Screenshot)
               </div>
               <p className="text-sm text-[#525853]">
-                Cocok jika Anda memotret buku resep Posyandu atau mengambil screenshot dari Cookpad / WhatsApp.
+                Cocok untuk foto buku resep Posyandu atau screenshot Cookpad/WhatsApp. Tetap berjalan <strong>100% gratis &amp; offline</strong> lewat OCR lokal di browser bila AI server tidak aktif.
               </p>
               <label className="block w-full p-6 rounded-2xl border-2 border-dashed border-[#1E6B3B]/45 bg-[#E5F3EA]/40 hover:bg-[#E5F3EA]/70 text-center cursor-pointer transition">
                 <input
@@ -466,9 +475,9 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
                 />
                 <Camera className="w-8 h-8 text-[#1E6B3B] mx-auto mb-2" />
                 <div className="font-bold text-base text-[#181C19]">
-                  {loading ? 'Sedang membaca foto resep...' : 'Ketuk untuk Ambil Foto / Pilih Screenshot'}
+                  {loading ? ocrProgressText || 'Sedang membaca foto resep...' : 'Ketuk untuk Ambil Foto / Pilih Screenshot'}
                 </div>
-                <div className="text-xs text-[#525853] mt-1">Format JPG, PNG, atau WebP</div>
+                <div className="text-xs text-[#525853] mt-1">Format JPG, PNG, atau WebP · Gratis tanpa API key</div>
               </label>
             </div>
           )}
