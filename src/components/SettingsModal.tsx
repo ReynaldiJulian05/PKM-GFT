@@ -279,7 +279,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
           </section>
 
-          {/* 5. Official References */}
+          {/* 5. Creator & Repository */}
+          <section className="space-y-2.5 pt-4 border-t border-[#DDD6C8]">
+            <h3 className="font-serif text-lg font-bold text-[#181C19]">Pembuat Aplikasi</h3>
+            <div className="p-4 rounded-2xl bg-[#F7F4EE] border border-[#DDD6C8] space-y-1.5 text-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-bold text-base text-[#181C19]">Reynaldi Julian</span>
+                <span className="font-mono text-xs font-semibold text-[#525853] tabular-nums">
+                  NIM 20260801047
+                </span>
+              </div>
+              <a
+                href="https://github.com/ReynaldiJulian05/PKM-GFT"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-semibold text-[#1E6B3B] hover:underline break-all"
+              >
+                <span>https://github.com/ReynaldiJulian05/PKM-GFT</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+            </div>
+          </section>
+
+          {/* 6. Official References */}
           <section className="space-y-2 pt-4 border-t border-[#DDD6C8]">
             <h3 className="font-serif text-lg font-bold text-[#181C19]">Rujukan Resmi</h3>
             <div className="space-y-1.5 text-sm">

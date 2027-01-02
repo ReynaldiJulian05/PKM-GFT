@@ -493,9 +493,34 @@ export const AppShell: React.FC<AppShellProps> = ({
           )}
 
           {/* Main View Content */}
-          <main className="flex-1 px-5 sm:px-6 py-5 pb-28 lg:pb-10 min-w-0">
+          <main className="flex-1 px-5 sm:px-6 py-5 min-w-0">
             {children}
           </main>
+
+          {/* Creator Attribution Footer */}
+          <footer
+            data-testid="app-creator-footer"
+            className="no-print border-t border-[#DDD6C8] bg-white/75 px-5 sm:px-6 py-4 pb-24 lg:pb-5 text-xs sm:text-sm text-[#525853]"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+              <div>
+                <span className="font-semibold text-[#181C19]">Nutri-Lokal v4.2</span>
+                {' · '}
+                <span>Dibuat oleh </span>
+                <strong className="text-[#181C19]">Reynaldi Julian</strong>
+                {' · '}
+                <span className="font-mono tabular-nums">20260801047</span>
+              </div>
+              <a
+                href="https://github.com/ReynaldiJulian05/PKM-GFT"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#1E6B3B] hover:underline break-all sm:break-normal"
+              >
+                https://github.com/ReynaldiJulian05/PKM-GFT
+              </a>
+            </div>
+          </footer>
         </div>
       </div>
 
