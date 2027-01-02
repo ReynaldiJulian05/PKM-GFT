@@ -37,6 +37,16 @@ interface RecipeImportModalProps {
 
 type ImportTab = 'url' | 'search' | 'photo' | 'paste';
 
+const SUPPORTED_RECIPE_SITES: Array<{ name: string; url: string; note: string }> = [
+  { name: 'Masak Apa Hari Ini', url: 'https://www.masakapahariini.com/', note: 'Dukungan langsung' },
+  { name: 'Endeus TV', url: 'https://endeus.tv/', note: 'Dukungan langsung' },
+  { name: 'Kompas Food', url: 'https://www.kompas.com/food', note: 'Resep Nusantara' },
+  { name: 'Cookpad Indonesia', url: 'https://cookpad.com/id', note: 'Tautan / Screenshot' },
+  { name: 'Sajian Sedap', url: 'https://sajiansedap.grid.id/', note: 'Resep dapur & UMKM' },
+  { name: 'Yummy App', url: 'https://www.yummy.co.id/', note: 'Resep praktis' },
+  { name: 'ResepKoki', url: 'https://resepkoki.id/', note: 'Dukungan langsung' },
+];
+
 export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
   open,
   initialSharedUrl,
@@ -205,7 +215,7 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
       id: `impor-${Date.now().toString(36)}`,
       name: draftTitle.trim() || 'Resep Impor Baru',
       shortName: (draftTitle.trim() || 'Resep Impor').slice(0, 26),
-      category: 'Menu Umum UMKM',
+      category: 'Makan Siang & Kantin Sehat',
       regionTag: 'Resep Impor',
       tagline: `Impor resep (${draftServings} porsi dasar)`,
       description: draftSourceUrl ? `Diimpor dari ${draftSourceUrl}` : 'Resep hasil impor otomatis Nutri-Lokal.',
@@ -318,6 +328,32 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
                   <span>Ambil Resep</span>
                 </button>
               </div>
+
+              {/* Supported Indonesian Recipe Websites */}
+              <div
+                data-testid="supported-recipe-sites"
+                className="p-3.5 rounded-2xl bg-[#F7F4EE] border border-[#DDD6C8] space-y-2.5"
+              >
+                <div className="text-xs font-bold text-[#181C19]">
+                  Situs Resep yang Didukung — buka, salin tautan resepnya, lalu tempel di atas:
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {SUPPORTED_RECIPE_SITES.map((site) => (
+                    <a
+                      key={site.url}
+                      href={site.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white border border-[#DDD6C8] hover:border-[#1E6B3B] hover:bg-[#E5F3EA]/50 text-xs font-bold text-[#1E6B3B] inline-flex items-center gap-1.5 transition"
+                      title={`${site.name} (${site.note})`}
+                    >
+                      <span>{site.name}</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+
               <p className="text-sm text-[#525853]">
                 Tips HP: Setelah memasang Nutri-Lokal ke Layar Utama, cukup tekan <strong>Bagikan (Share)</strong> di browser lalu pilih <strong>Nutri-Lokal</strong>.
               </p>
