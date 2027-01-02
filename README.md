@@ -13,6 +13,7 @@ Dirancang dengan pendekatan *Dual-Mode UI* yang ramah untuk **orang tua, ibu rum
 | **Nama** | Reynaldi Julian |
 | **NIM** | `20260801047` |
 | **Repositori** | [https://github.com/ReynaldiJulian05/PKM-GFT](https://github.com/ReynaldiJulian05/PKM-GFT) |
+| **Link Sementara** | [https://nutri-lokal.pages.dev/] |
 
 ---
 
