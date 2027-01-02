@@ -14,6 +14,7 @@ import {
   parseJsonFromModelText,
   resolveAiConfig,
 } from './server/aiProvider.ts';
+import { searchFreeOnlineRecipes } from './server/freeRecipeSearch.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -122,6 +123,31 @@ async function startServer() {
 
   app.post('/api/recipe-fetch', (req, res) => {
     void handleRecipeFetch(req.body?.url, res);
+  });
+
+  // 2b. Zero-API-Key Free Automatic Online Recipe Search (mirrors Cloudflare Pages functions/api/recipe-search.js)
+  const handleFreeRecipeSearch = async (rawQuery: unknown, res: express.Response) => {
+    const query = String(rawQuery || '').trim();
+    if (!query || query.length > 120) {
+      res.status(400).json({
+        ok: false,
+        error: 'Masukkan nama makanan atau masakan (maks 120 karakter).',
+        recipes: [],
+        sources: [],
+      });
+      return;
+    }
+    const data = await searchFreeOnlineRecipes(query);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(data);
+  };
+
+  app.get('/api/recipe-search', (req, res) => {
+    void handleFreeRecipeSearch(req.query.q || req.query.query, res);
+  });
+
+  app.post('/api/recipe-search', (req, res) => {
+    void handleFreeRecipeSearch(req.body?.query || req.body?.q, res);
   });
 
   // 3. Unified /api/gemini endpoint (100% identical contract to Cloudflare Pages functions/api/gemini.js)

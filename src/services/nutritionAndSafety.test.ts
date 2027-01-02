@@ -64,6 +64,11 @@ import {
   parseNutritionLabelOcrText,
   parseRecipeFromOcrText,
 } from './localOcr.ts';
+import {
+  extractRecipeFromWpHtml,
+  parseTheMealDbMeal,
+  rankAndDedupeRecipes,
+} from '../../server/freeRecipeSearch.ts';
 
 test('Curated catalog exceeds 130+ TKPI ingredients and 12 curated recipes', () => {
   assert.ok(CURATED_INGREDIENTS.length >= 130, `Expected >= 130 ingredients, got ${CURATED_INGREDIENTS.length}`);
@@ -581,6 +586,73 @@ test('Offline local OCR parsers extract BPOM nutrition labels (strict 0 vs null)
   assert.equal(parsedRecipe.ingredients.length, 3);
   assert.equal(parsedRecipe.steps.length, 2);
 });
+
+test('Zero-API-key online recipe search parses Indonesian WP recipes, TheMealDB, and ranks by query relevance', () => {
+  const wpHtml = `
+    <p>Nikmati sayur asem segar untuk keluarga! 6 porsi</p>
+    <h3>Bahan Sayur Asem Betawi</h3>
+    <ul>
+      <li>1/2 buah labu siam</li>
+      <li>1/2 buah jagung manis</li>
+      <li>1,5 liter air</li>
+      <li>1 sdt garam</li>
+    </ul>
+    <h3>Bahan Bumbu Halus</h3>
+    <ul>
+      <li>5 siung bawang merah</li>
+      <li>2 siung bawang putih</li>
+    </ul>
+    <h3>Cara Membuat Sayur Asem Betawi</h3>
+    <ol>
+      <li>Didihkan air lalu masukkan jagung dan bumbu halus.</li>
+      <li>Masukkan labu siam dan garam, masak hingga matang.</li>
+    </ol>
+  `;
+  const parsedWp = extractRecipeFromWpHtml(
+    wpHtml,
+    'Resep Sayur Asem Betawi &#038; Segar',
+    'Dapur Kobe',
+    'https://www.dapurkobe.co.id/sayur-asem-betawi'
+  );
+  assert.ok(parsedWp);
+  assert.equal(parsedWp.title, 'Sayur Asem Betawi & Segar');
+  assert.equal(parsedWp.servings, 6);
+  assert.equal(parsedWp.ingredients.length, 6);
+  assert.equal(parsedWp.steps.length, 2);
+
+  // Rejects non-recipe narrative blog posts and unsafe URL schemes
+  assert.equal(
+    extractRecipeFromWpHtml('<p>Tips menyimpan sayur di kulkas.</p>', 'Tips Sayur', 'Blog', 'https://example.com/tips'),
+    null
+  );
+  assert.equal(
+    extractRecipeFromWpHtml(wpHtml, 'XSS', 'Blog', 'javascript:alert(1)'),
+    null
+  );
+
+  // Parses TheMealDB open JSON payload cleanly
+  const meal = parseTheMealDbMeal({
+    idMeal: '53053',
+    strMeal: 'Beef Rendang',
+    strCategory: 'Beef',
+    strArea: 'Malaysian',
+    strIngredient1: 'Beef',
+    strMeasure1: '1 lb',
+    strIngredient2: 'Coconut Milk',
+    strMeasure2: '400 ml',
+    strInstructions: '1. Simmer beef with spices.\n2. Reduce coconut milk until tender.',
+  });
+  assert.ok(meal);
+  assert.equal(meal.title, 'Beef Rendang');
+  assert.deepEqual(meal.ingredients, ['1 lb Beef', '400 ml Coconut Milk']);
+  assert.equal(meal.steps.length, 2);
+
+  // Ranks matching title above unrelated dishes and deduplicates titles
+  const ranked = rankAndDedupeRecipes([meal, parsedWp, parsedWp], 'sayur asem', 5);
+  assert.equal(ranked.length, 1);
+  assert.equal(ranked[0].title, 'Sayur Asem Betawi & Segar');
+});
+
 
 
 

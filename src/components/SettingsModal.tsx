@@ -201,6 +201,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <div className="p-4 rounded-2xl bg-[#F7F4EE] border border-[#DDD6C8] flex flex-wrap items-center justify-between gap-2">
               <div>
+                <div className="font-bold text-sm text-[#181C19]">Pencarian Resep Online Otomatis</div>
+                <div className="text-xs text-[#525853]">
+                  Cari resep makanan Nusantara &amp; internasional lengkap dengan takaran bahan — gratis, otomatis, tanpa API key.
+                </div>
+              </div>
+              <span className="text-xs font-extrabold text-[#1E6B3B]">✓ Aktif Gratis</span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#F7F4EE] border border-[#DDD6C8] flex flex-wrap items-center justify-between gap-2">
+              <div>
                 <div className="font-bold text-sm text-[#181C19]">OCR Foto Lokal di Browser (Tesseract.js)</div>
                 <div className="text-xs text-[#525853]">
                   Membaca foto buku resep &amp; label gizi kemasan langsung di perangkat Anda — gratis, offline, tanpa API key.

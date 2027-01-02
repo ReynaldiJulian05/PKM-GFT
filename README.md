@@ -27,8 +27,8 @@ Dirancang dengan pendekatan *Dual-Mode UI* yang ramah untuk **orang tua, ibu rum
 5. **Mode Memasak Ramah Dapur**: Panduan langkah besar, pembacaan suara (TTS), fitur jaga layar tetap menyala (*Wake Lock*), checklist bahan, dan **Multi-Timer Dapur** dengan bunyi bel saat waktu habis.
 6. **Impor Resep 1-Klik (4 Jalur)**:
    - **Tempel Tautan Web** (dilengkapi pintasan langsung ke situs yang didukung: [Masak Apa Hari Ini](https://www.masakapahariini.com/), [Endeus TV](https://endeus.tv/), [Kompas Food](https://www.kompas.com/food), [Cookpad Indonesia](https://cookpad.com/id), [Sajian Sedap](https://sajiansedap.grid.id/), [Yummy App](https://www.yummy.co.id/), dan [ResepKoki](https://resepkoki.id/)).
-   - **Cari Resep Online** (dengan pencarian suara & grounding web).
-   - **Foto Buku Resep / Screenshot (Vision OCR)**.
+   - **Cari Resep Online Otomatis (100% Gratis, Tanpa API Key)** — ketik atau ucapkan nama makanan Nusantara/internasional, bahan bertakaran langsung diambil otomatis siap hitung gizi TKPI.
+   - **Foto Buku Resep / Screenshot (Vision OCR & OCR Lokal Gratis di Browser)**.
    - **Tempel Teks Resep (100% Offline)** dengan konversi satuan Indonesia otomatis (*sdm, sdt, siung, ikat, butir, gelas, ½*).
 7. **Kenyamanan Mata & Aksesibilitas**: Pengatur ukuran tulisan instan (*Normal, Besar, Sangat Besar*), tombol sentuh ≥ 48px (WCAG 2.2 AA), pencarian suara, dan bisa dipasang ke Layar Utama HP (*PWA*) serta menerima tombol **Bagikan (Share)** dari browser.
 
@@ -74,10 +74,11 @@ Dirancang dengan pendekatan *Dual-Mode UI* yang ramah untuk **orang tua, ibu rum
   11. **Timer Mode Memasak tidak berbunyi saat TTS tidak aktif** → menambahkan bunyi bel dapur (*Web Audio API chime*) saat timer selesai.
   12. **File `public/_redirects` hilang** → dipulihkan (`/* /index.html 200`) agar fallback SPA & Web Share Target bekerja di Cloudflare Pages.
   - Memperbaiki teks penjelasan *Kartu Mudah* agar terbungkus rapi 2 baris tanpa terpotong di tengah kata.
-- **Baru — AI & OCR 100% Gratis Tanpa API Key**:
+- **Baru — AI, Pencarian Online & OCR 100% Gratis Tanpa API Key**:
+  - **Pencarian Resep Online Otomatis (`/api/recipe-search`)**: Pengguna bisa langsung mencari makanan Nusantara maupun internasional (seperti *Sayur Asem, Sop Ikan, Soto Ayam, Perkedel Tempe, Rendang*) secara otomatis tanpa API key, lengkap dengan daftar bahan bertakaran siap hitung gizi TKPI.
   - **Cloudflare Workers AI Binding (`env.AI`)**: Mendukung binding native Workers AI di Cloudflare Pages (`@cf/meta/llama-3.1-8b-instruct` & `@cf/meta/llama-3.2-11b-vision-instruct`) gratis 10.000 neuron/hari tanpa API key eksternal, di samping dukungan multi-provider server-side (Gemini, OpenAI, Claude, OpenRouter, Groq, Custom OpenAI-compatible).
   - **OCR Foto Lokal Gratis & Offline di Browser (`Tesseract.js`)**: Foto buku resep/screenshot & foto label gizi kemasan otomatis terbaca langsung di perangkat pengguna (Bahasa Indonesia + Inggris) meskipun server AI tidak dikonfigurasi.
-- **Pengujian**: Seluruh **16/16 unit test** (`node:test`) lulus 100%, TypeScript strict (`tsc --noEmit`) 0 error, build produksi Vite berhasil, dan tampilan desktop + mobile diverifikasi tanpa error konsol.
+- **Pengujian**: Seluruh **17/17 unit test** (`node:test`) lulus 100%, TypeScript strict (`tsc --noEmit`) 0 error, build produksi Vite berhasil, dan tampilan desktop + mobile diverifikasi tanpa error konsol.
 
 ### v4.1 — Standarisasi TKPI `panganku.org`, NBM 2022–2024 & PPH 34 Provinsi, Optimasi Build Cloudflare Pages
 - Isolasi konfigurasi `tsconfig.json` untuk build bersih di Cloudflare Pages (Node 22–24 / Bun & React 19).

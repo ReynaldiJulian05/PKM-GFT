@@ -118,31 +118,80 @@ export interface OnlineRecipeResult {
 
 export async function searchOnlineRecipesGemini(query: string): Promise<{
   ok: boolean;
+  provider?: string;
   recipes: OnlineRecipeResult[];
   sources: Array<{ url: string; title?: string }>;
   error?: string;
 }> {
+  const cleanQuery = query.trim();
+  if (!cleanQuery) {
+    return { ok: false, recipes: [], sources: [], error: 'Ketik nama makanan terlebih dahulu.' };
+  }
+
+  // 1. Primary path: 100% FREE automatic online recipe search (ZERO API KEY required)
+  try {
+    const freeRes = await fetch('/api/recipe-search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: cleanQuery }),
+    });
+    if (freeRes.ok) {
+      const freeData = (await freeRes.json()) as {
+        ok?: boolean;
+        provider?: string;
+        recipes?: OnlineRecipeResult[];
+        sources?: Array<{ url: string; title?: string }>;
+      };
+      if (freeData.ok && Array.isArray(freeData.recipes) && freeData.recipes.length > 0) {
+        return {
+          ok: true,
+          provider: freeData.provider || 'Pencarian Resep Otomatis (Gratis, Tanpa API Key)',
+          recipes: freeData.recipes,
+          sources: Array.isArray(freeData.sources) ? freeData.sources : [],
+        };
+      }
+    }
+  } catch {
+    // Fall through to optional AI server if available
+  }
+
+  // 2. Secondary fallback: Server AI / Cloudflare Workers AI (if configured)
   try {
     const res = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'search-recipes', query }),
+      body: JSON.stringify({ action: 'search-recipes', query: cleanQuery }),
     });
     const data = (await res.json()) as {
       ok?: boolean;
+      provider?: string;
       recipes?: OnlineRecipeResult[];
       sources?: Array<{ url: string; title?: string }>;
       error?: string;
     };
-    return {
-      ok: Boolean(data.ok),
-      recipes: Array.isArray(data.recipes) ? data.recipes : [],
-      sources: Array.isArray(data.sources) ? data.sources : [],
-      error: data.error,
-    };
+    if (data.ok && Array.isArray(data.recipes) && data.recipes.length > 0) {
+      return {
+        ok: true,
+        provider: data.provider || 'AI Server',
+        recipes: data.recipes,
+        sources: Array.isArray(data.sources) ? data.sources : [],
+      };
+    }
   } catch {
-    return { ok: false, recipes: [], sources: [], error: 'Pencarian resep daring butuh koneksi internet.' };
+    return {
+      ok: false,
+      recipes: [],
+      sources: [],
+      error: 'Pencarian resep daring butuh koneksi internet. Anda tetap bisa memakai 12 resep lokal & tab Tempel Teks offline.',
+    };
   }
+
+  return {
+    ok: false,
+    recipes: [],
+    sources: [],
+    error: `Resep untuk "${cleanQuery}" belum ditemukan. Coba kata kunci lebih sederhana (mis. sayur asem, sop ikan, soto ayam) atau tempel tautan/foto resep.`,
+  };
 }
 
 export async function ocrRecipeFromImage(

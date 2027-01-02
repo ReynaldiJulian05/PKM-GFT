@@ -47,6 +47,15 @@ const SUPPORTED_RECIPE_SITES: Array<{ name: string; url: string; note: string }>
   { name: 'ResepKoki', url: 'https://resepkoki.id/', note: 'Dukungan langsung' },
 ];
 
+const POPULAR_ONLINE_QUERIES = [
+  'Sayur Asem',
+  'Sop Ikan',
+  'Soto Ayam',
+  'Perkedel Tempe',
+  'Nasi Goreng',
+  'Rendang',
+];
+
 export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
   open,
   initialSharedUrl,
@@ -137,20 +146,28 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
     }
   };
 
-  const handleOnlineSearch = async () => {
-    const q = searchQuery.trim();
+  const handleOnlineSearch = async (overrideQuery?: string) => {
+    const q = (overrideQuery ?? searchQuery).trim();
+    if (overrideQuery !== undefined) {
+      setSearchQuery(overrideQuery);
+    }
     if (!q) {
       setErrorMsg('Ketik atau ucapkan nama masakan terlebih dahulu.');
       return;
     }
     setLoading(true);
     setErrorMsg('');
+    setStatusNote('');
     setOnlineResults([]);
+    setGroundingSources([]);
     const res = await searchOnlineRecipesGemini(q);
     setLoading(false);
     if (res.ok && res.recipes.length > 0) {
       setOnlineResults(res.recipes);
       setGroundingSources(res.sources);
+      setStatusNote(
+        `Ditemukan ${res.recipes.length} resep untuk "${q}" via ${res.provider || 'Pencarian Resep Gratis'}. Pilih salah satu untuk langsung dihitung gizinya.`
+      );
     } else {
       setErrorMsg(res.error || 'Resep daring belum ditemukan. Coba kata kunci lain atau unggah foto resep.');
     }
@@ -369,12 +386,15 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
             </div>
           )}
 
-          {/* Path 2: Online Search */}
+          {/* Path 2: Online Search (100% Free, Zero API Key) */}
           {tab === 'search' && (
             <div className="space-y-3">
               <label htmlFor="online-recipe-query" className="block text-base font-bold text-[#181C19]">
-                Cari Resep Indonesia Secara Daring
+                Cari Makanan &amp; Resep Secara Otomatis (Gratis, Tanpa API Key)
               </label>
+              <p className="text-sm text-[#525853]">
+                Ketik nama masakan Nusantara atau internasional apa saja — bahan bertakaran langsung diambil otomatis dan siap dihitung nilai gizinya.
+              </p>
               <div className="flex gap-2">
                 <input
                   id="online-recipe-query"
@@ -384,7 +404,7 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') void handleOnlineSearch();
                   }}
-                  placeholder="Contoh: sayur asem jawa, sop ikan nila, perkedel tempe"
+                  placeholder="Contoh: sayur asem, sop ikan, soto ayam, perkedel tempe"
                   className="flex-1 min-h-[52px] px-4 rounded-xl bg-[#F7F4EE] border border-[#DDD6C8] text-base"
                 />
                 {voiceSupported && (
@@ -402,18 +422,47 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
                 <button
                   type="button"
                   disabled={loading}
-                  onClick={handleOnlineSearch}
+                  onClick={() => void handleOnlineSearch()}
                   className="min-h-[52px] px-5 rounded-xl bg-[#1E6B3B] text-white font-bold text-base cursor-pointer disabled:opacity-60"
                 >
                   {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Cari'}
                 </button>
               </div>
 
+              {/* Quick 1-Tap Food Search Suggestions */}
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <span className="text-xs font-bold text-[#525853]">Coba cepat:</span>
+                {POPULAR_ONLINE_QUERIES.map((dish) => (
+                  <button
+                    key={dish}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void handleOnlineSearch(dish)}
+                    className="min-h-[36px] px-3 rounded-lg bg-[#F7F4EE] hover:bg-[#E5F3EA] border border-[#DDD6C8] hover:border-[#1E6B3B] text-xs font-bold text-[#181C19] cursor-pointer transition disabled:opacity-60"
+                  >
+                    {dish}
+                  </button>
+                ))}
+              </div>
+
               {onlineResults.length > 0 && (
-                <div className="space-y-3 pt-2">
+                <div data-testid="online-search-results" className="space-y-3 pt-2">
                   {onlineResults.map((r, idx) => (
                     <div key={idx} className="p-4 rounded-2xl border border-[#DDD6C8] bg-[#F7F4EE]/50 space-y-2">
-                      <div className="font-bold text-base text-[#181C19]">{r.title}</div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="font-bold text-base text-[#181C19]">{r.title}</div>
+                        {r.sourceUrl && /^https?:\/\//i.test(r.sourceUrl) && (
+                          <a
+                            href={r.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-semibold text-[#1E6B3B] hover:underline inline-flex items-center gap-1 shrink-0"
+                          >
+                            <span>Sumber</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
                       <p className="text-sm text-[#525853]">{r.summary}</p>
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <span className="text-xs text-[#525853]">
@@ -438,18 +487,20 @@ export const RecipeImportModal: React.FC<RecipeImportModalProps> = ({
                 <div className="pt-2 space-y-1">
                   <div className="text-xs font-bold text-[#525853]">Sumber Rujukan Web:</div>
                   <div className="flex flex-wrap gap-2">
-                    {groundingSources.map((s, i) => (
-                      <a
-                        key={i}
-                        href={s.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E6B3B] underline"
-                      >
-                        <span>{s.title || s.url}</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    ))}
+                    {groundingSources
+                      .filter((s) => s.url && /^https?:\/\//i.test(s.url))
+                      .map((s, i) => (
+                        <a
+                          key={i}
+                          href={s.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E6B3B] underline"
+                        >
+                          <span>{s.title || s.url}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ))}
                   </div>
                 </div>
               )}
